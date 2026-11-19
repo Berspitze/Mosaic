@@ -10,6 +10,7 @@ mod panels;
 #[allow(non_camel_case_types)]
 pub enum ActivePanelState {
     LAUNCH_PAGE_PANEL,
+    DASHBOARD_PANEL,
 }
 
 pub struct GUI {
@@ -26,7 +27,7 @@ impl GUI {
 
         return Self {
             theme: theme.clone(),
-            state: ActivePanelState::LAUNCH_PAGE_PANEL,
+            state: ActivePanelState::DASHBOARD_PANEL,
 
             launch_page_panel: LaunchPagePanel::new(theme.clone()),
         };
