@@ -10,8 +10,10 @@ path = "src/main.rs"
 
 [dependencies]
 anyhow = "1.0.104"
+chrono = "0.4.45"
 eframe = "0.37.0"
 egui = "0.37.0"
 egui_extras = "0.37.0"
 image = "0.25.10"
+rusqlite = "0.43.0"
 

@@ -1,5 +1,7 @@
 use std::path::{Path, PathBuf};
 
+use rusqlite::Connection;
+
 use crate::database::entry::{Entry, EntryType};
 use std::time::SystemTime;
 
@@ -11,13 +13,15 @@ pub struct Collection {
     pub description: String,
     pub entries: Vec<Entry>,
     pub last_viewed: SystemTime,
+
+    db_path: PathBuf,
+    db: Connection,
 }
 
 impl Collection {
     pub fn new(
         path: &Path,
-        description: String,
-    ) -> Self {
+    ) -> Result<Self> {
         let files: Vec<PathBuf> = Self::get_files(path);
         let mut entries: Vec<Entry> = Vec::new();
         for i in files {

@@ -1,5 +1,5 @@
 pub mod app;
-pub mod gui;
+pub mod ui;
 pub mod database;
 
 fn main() -> eframe::Result {

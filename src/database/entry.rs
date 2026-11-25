@@ -1,9 +1,10 @@
 use std::path::{Path, PathBuf};
 
-use image::EncodableLayout;
+use chrono::NaiveDate;
 
 
 #[allow(non_camel_case_types)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EntryType {
     VIDEO,
     IMAGE,
@@ -18,11 +19,42 @@ impl EntryType {
             EntryType::ALBUM => "Album".into(),
         }
     }
+
+    pub fn from_extension(ext: &str) -> Option<Self> {
+        match ext.to_lowercase().as_str() {
+            "mp4" | "mkv" | "mov" | "avi" | "webm" | "m4v" => {
+                Some(Self::VIDEO)
+            }
+
+            "jpg" | "jpeg" | "png" | "gif" | "webp" |
+            "bmp" | "tiff" | "tif" | "avif" => {
+                Some(Self::IMAGE)
+            }
+
+            _ => None,
+        }
+    }
 }
 
 pub struct Entry {
+    pub id: i64,
     pub entry_type: EntryType,
+
+    // core information
     pub path: PathBuf,
+    pub description: String,
+    pub file_size: usize,
+    pub date_added: NaiveDate,
+
+    // search information
+    pub tags: Vec<String>,
+
+    // viewing statistics
+    pub total_views: u64,
+    pub views_today: u64,
+    pub view_history: Vec<(NaiveDate, u64)>,
+
+    // rendering data
     pub texture_handle: Option<egui::TextureHandle>,
 }
 
@@ -33,8 +65,16 @@ impl Entry {
     ) -> Self {
 
         return Self {
+            id: 0,
             entry_type,
-            path: PathBuf::from(path),
+            path: path.to_path_buf(),
+            description: String::new(),
+            file_size: 0,
+            date_added: chrono::Local::now().date_naive(),
+            tags: Vec::new(),
+            total_views: 0,
+            views_today: 0,
+            view_history: Vec::new(),
             texture_handle: None,
         };
     }
