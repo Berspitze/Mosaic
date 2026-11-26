@@ -1,4 +1,6 @@
-use crate::ui::UI;
+use std::path::Path;
+
+use crate::{database::collection::Collection, ui::UI};
 
 pub struct Application {
     gui: UI,
@@ -6,7 +8,7 @@ pub struct Application {
 
 impl Application {
     pub fn new() -> Self {
-
+        let collection = Collection::open(Path::new("/Users/bearn/Documents/.vid/")).unwrap();
 
         return Self {
             gui: UI::new(),

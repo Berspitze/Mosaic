@@ -149,9 +149,10 @@ pub const INSERT_ENTRY: &str = "
 INSERT INTO entries (
     path,
     type,
-    file_size
+    file_size,
+    date_added
 )
-VALUES (?1, ?2, ?3)
+VALUES (?1, ?2, ?3, ?4)
 ON CONFLICT(path) DO NOTHING;
 ";
 

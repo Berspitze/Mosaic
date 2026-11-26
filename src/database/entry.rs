@@ -9,33 +9,36 @@ pub enum EntryType {
     VIDEO,
     IMAGE,
     ALBUM,
+    NONE,
 }
 
 impl EntryType {
     pub fn to_string(&self) -> String {
         match self {
-            EntryType::VIDEO => "Video".into(),
-            EntryType::IMAGE => "Image".into(),
-            EntryType::ALBUM => "Album".into(),
+            EntryType::VIDEO => "video".into(),
+            EntryType::IMAGE => "image".into(),
+            EntryType::ALBUM => "album".into(),
+            EntryType::NONE => "none".into(),
         }
     }
 
-    pub fn from_extension(ext: &str) -> Option<Self> {
+    pub fn from_extension(ext: &str) -> Self {
         match ext.to_lowercase().as_str() {
             "mp4" | "mkv" | "mov" | "avi" | "webm" | "m4v" => {
-                Some(Self::VIDEO)
+                Self::VIDEO
             }
 
             "jpg" | "jpeg" | "png" | "gif" | "webp" |
             "bmp" | "tiff" | "tif" | "avif" => {
-                Some(Self::IMAGE)
+                Self::IMAGE
             }
 
-            _ => None,
+            _ => Self::NONE,
         }
     }
 }
 
+#[derive(Clone)]
 pub struct Entry {
     pub id: i64,
     pub entry_type: EntryType,
@@ -56,6 +59,15 @@ pub struct Entry {
 
     // rendering data
     pub texture_handle: Option<egui::TextureHandle>,
+}
+
+impl std::fmt::Debug for Entry {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Entry")
+            // Add other fields here
+            .field("texture_handle", &self.texture_handle.is_some())
+            .finish()
+    }
 }
 
 impl Entry {
