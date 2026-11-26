@@ -3,7 +3,7 @@ use std::{path::{Path, PathBuf}, sync::Arc};
 use egui::{CornerRadius, Frame, Margin, RichText, TextEdit};
 use egui_extras::{Size, StripBuilder};
 
-use crate::{database::collection::Collection, gui::{panels::Screen, theme::Theme}};
+use crate::{database::collection::Collection, ui::{panels::Screen, theme::Theme}};
 
 /// For selecting database to utilize for Mosaic
 /// Saves paths to recently used ones, otherwise open
@@ -18,14 +18,8 @@ pub struct LaunchPagePanel {
 
 impl LaunchPagePanel {
     pub fn new(theme: Arc<Theme>) -> Self {
-        let path1 = Path::new("/Volumes/ExternalDrive");
-        let path2 = Path::new("/Users/bearn/Documents/TestGallery/");
-
         return Self {
-            collections: vec![
-                Collection::new(path1, String::new()),
-                Collection::new(path2, String::new()),
-            ],
+            collections: Vec::new(),
             query: String::new(),
             preview: None,
             status: String::new(),

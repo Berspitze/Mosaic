@@ -42,7 +42,7 @@ pub struct Entry {
 
     // core information
     pub path: PathBuf,
-    pub description: String,
+    pub description: Option<String>,
     pub file_size: usize,
     pub date_added: NaiveDate,
 
@@ -68,7 +68,7 @@ impl Entry {
             id: 0,
             entry_type,
             path: path.to_path_buf(),
-            description: String::new(),
+            description: Some(String::new()),
             file_size: 0,
             date_added: chrono::Local::now().date_naive(),
             tags: Vec::new(),

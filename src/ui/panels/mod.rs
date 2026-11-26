@@ -1,8 +1,8 @@
 pub mod launch_page;
 pub mod dashboard;
 pub mod preview;
-pub mod details;
 pub mod sidebar;
+pub mod information;
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]

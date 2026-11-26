@@ -1,14 +1,15 @@
-use crate::gui::GUI;
+use crate::ui::UI;
 
 pub struct Application {
-    gui: GUI,
+    gui: UI,
 }
 
 impl Application {
     pub fn new() -> Self {
 
+
         return Self {
-            gui: GUI::new(),
+            gui: UI::new(),
         };
     }
 }

@@ -14,7 +14,7 @@ pub enum ActivePanelState {
     DASHBOARD_PANEL,
 }
 
-pub struct GUI {
+pub struct UI {
     pub theme: Arc<Theme>,
     pub state: ActivePanelState,
 
@@ -23,7 +23,7 @@ pub struct GUI {
     dashboard: Dashboard,
 }
 
-impl GUI {
+impl UI {
     pub fn new() -> Self {
         let theme = Arc::new(Theme::dark());
 
@@ -40,7 +40,9 @@ impl GUI {
     pub fn ui(&mut self, ui: &mut egui::Ui) -> Vec<panels::UiCommand> {
         match self.state {
             ActivePanelState::LAUNCH_PAGE_PANEL => self.launch_page_panel.ui(ui),
-            ActivePanelState::DASHBOARD_PANEL => todo!(),
-        }
+            ActivePanelState::DASHBOARD_PANEL => Vec::new(),
+        };
+
+        return Vec::new();
     }
 }

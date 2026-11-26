@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use rusqlite::Connection;
 
-use crate::database::entry::{Entry, EntryType};
+use crate::database::{entry::{Entry, EntryType}, schema, queries};
 use std::time::SystemTime;
 
 
@@ -21,35 +21,37 @@ pub struct Collection {
 impl Collection {
     pub fn new(
         path: &Path,
-    ) -> Result<Self> {
-        let files: Vec<PathBuf> = Self::get_files(path);
-        let mut entries: Vec<Entry> = Vec::new();
-        for i in files {
-            println!("{:#?}", i);
-            match i.extension().and_then(|ext| ext.to_str()) {
-                Some("png") | Some("jpg") | Some("jpeg") => {
-                    // Handle image
-                    entries.push(Entry::new(EntryType::IMAGE, i.as_path()));
-                }
-                Some("mp4") => {
-                    // Handle text
-                    entries.push(Entry::new(EntryType::VIDEO, i.as_path()));
-                }
-                Some(ext) => {
-                    println!("Extension not handled yet: {}", ext);
-                }
-                None => {
-                    println!("No extension");
-                }
-            }
-        }
+    ) -> anyhow::Result<Self> {
+        let path = path.canonicalize()?;
+        let mosaic_dir = path.join(".mosaic");
+        std::fs::create_dir_all(&mosaic_dir)?;
 
-        return Self {
-            path: PathBuf::from(path),
-            description,
-            entries,
+        let db_path = mosaic_dir.join("mosaic.db");
+        let db = Connection::open(&db_path)?;
+
+        let mut collection = Self {
+            path, 
+            description: String::new(),
+            entries: Vec::new(),
             last_viewed: SystemTime::now(),
+            db_path, 
+            db,
         };
+        
+        collection.initialize()?;
+
+        return Ok(collection);
+    }
+
+    pub fn open(path: &Path) -> anyhow::Result<Self> {
+        return Ok(Self {
+            path: todo!(),
+            description: todo!(),
+            entries: todo!(),
+            last_viewed: todo!(),
+            db_path: todo!(),
+            db: todo!(),
+        });
     }
 
     fn get_files(dir: &Path) -> Vec<PathBuf> {
@@ -65,5 +67,16 @@ impl Collection {
                 )
             })
             .collect();
+    }
+
+    pub fn initialize(&mut self) -> rusqlite::Result<()> {
+        self.db.execute_batch(schema::FOREIGN_KEYS)?;
+        self.db.execute_batch(schema::CREATE_ENTRIES)?;
+        self.db.execute_batch(schema::CREATE_TAGS)?;
+        self.db.execute_batch(schema::CREATE_ENTRY_TAGS)?;
+        self.db.execute_batch(schema::CREATE_ENTRY_VIEW_STATS)?;
+        self.db.execute_batch(schema::CREATE_ENTRY_VIEW_HISTORY)?;
+
+        return Ok(());
     }
 }
