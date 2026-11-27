@@ -40,7 +40,7 @@ impl UI {
     pub fn ui(&mut self, ui: &mut egui::Ui) -> Vec<panels::UiCommand> {
         match self.state {
             ActivePanelState::LAUNCH_PAGE_PANEL => self.launch_page_panel.ui(ui),
-            ActivePanelState::DASHBOARD_PANEL => Vec::new(),
+            ActivePanelState::DASHBOARD_PANEL => self.dashboard.ui(ui),
         };
 
         return Vec::new();

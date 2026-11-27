@@ -3,6 +3,10 @@ pub mod dashboard;
 pub mod preview;
 pub mod sidebar;
 pub mod information;
+pub mod search;
+
+pub mod tag;
+pub mod widgets;
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]

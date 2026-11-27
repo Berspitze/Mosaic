@@ -2,7 +2,7 @@ use std::{path::Path, sync::Arc};
 
 use egui_extras::{Size, StripBuilder};
 
-use crate::{database::entry::Entry, ui::{panels::Screen, theme::Theme}};
+use crate::{database::entry::Entry, ui::{panels::{Screen, search}, theme::Theme}};
 use super::{sidebar, preview, information};
 
 pub enum DashboardState {
@@ -13,12 +13,15 @@ pub enum DashboardState {
 /// handles visualizing all details and obtain interactive information
 ///
 pub struct Dashboard {
+    search_bar: search::Header,
+    
     theme: Arc<Theme>,
 }
 
 impl Dashboard {
     pub fn new(theme: Arc<Theme>) -> Self {
         return Self {
+            search_bar: search::Header::new(),
             theme,
         };
     }
@@ -34,7 +37,15 @@ impl Screen for Dashboard {
             .size(Size::remainder())
             .horizontal(|mut strip| {
                 strip.cell(|ui| sidebar::show(ui, Entry::new(crate::database::entry::EntryType::VIDEO, path)));
-                strip.cell(|ui| preview::show(ui));
+                strip.strip(|builder| {
+                    builder
+                        .size(Size::relative(0.05))
+                        .size(Size::remainder())
+                        .vertical(|mut strip| {
+                            strip.cell(|ui| { let _ = self.search_bar.ui(ui); });
+                            strip.cell(|ui| preview::show(ui));
+                        });
+                });
                 strip.cell(|ui| information::show(ui));
             });
 

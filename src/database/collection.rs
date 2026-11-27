@@ -124,8 +124,6 @@ impl Collection {
         return Ok(());
     }
 
-
-
     fn initialize(&mut self) -> rusqlite::Result<()> {
         dbg!("initializing new db");
 
@@ -197,8 +195,6 @@ impl Collection {
         self.entries = entries;
         return Ok(());
     }
-
-
 
     fn update_entries(&mut self) -> anyhow::Result<()> {
 

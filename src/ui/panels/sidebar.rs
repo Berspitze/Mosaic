@@ -6,5 +6,5 @@ use crate::database::entry::Entry;
 
 /// Sidebar shows all information relating to a selecting entry
 pub fn show(ui: &mut egui::Ui, entry: Entry) {
-    
+
 }
