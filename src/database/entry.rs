@@ -22,6 +22,15 @@ impl EntryType {
         }
     }
 
+    pub fn from_string(s: &str) -> Self {
+        match s {
+            "video" => EntryType::VIDEO,
+            "image" => EntryType::IMAGE,
+            "album" => EntryType::ALBUM,
+            _ => EntryType::NONE,
+        }
+    }
+
     pub fn from_extension(ext: &str) -> Self {
         match ext.to_lowercase().as_str() {
             "mp4" | "mkv" | "mov" | "avi" | "webm" | "m4v" => {
@@ -46,16 +55,16 @@ pub struct Entry {
     // core information
     pub path: PathBuf,
     pub description: Option<String>,
-    pub file_size: usize,
+    pub file_size: i64,
     pub date_added: NaiveDate,
 
     // search information
     pub tags: Vec<String>,
 
     // viewing statistics
-    pub total_views: u64,
-    pub views_today: u64,
-    pub view_history: Vec<(NaiveDate, u64)>,
+    pub total_views: i64,
+    pub views_today: i64,
+    pub view_history: Vec<(NaiveDate, i64)>,
 
     // rendering data
     pub texture_handle: Option<egui::TextureHandle>,

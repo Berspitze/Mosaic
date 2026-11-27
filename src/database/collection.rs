@@ -1,9 +1,10 @@
-use std::{fs, path::{Path, PathBuf}, time::UNIX_EPOCH};
+use std::{collections::HashMap, fs, path::{Path, PathBuf}, time::UNIX_EPOCH};
 
 use anyhow::Context;
+use chrono::NaiveDate;
 use rusqlite::{Connection, fallible_streaming_iterator, params};
 
-use crate::database::{entry::{Entry, EntryType}, fsys, queries, schema};
+use crate::database::{entry::{Entry, EntryType}, fsys, queries::{self, INC_DAILY_VIEWS, INC_TOTAL_VIEWS}, schema};
 use std::time::SystemTime;
 
 
@@ -40,12 +41,37 @@ impl Collection {
         };
         
         if !db_path.exists() { collection.initialize()?; }
-        collection.fill_db_with_entries()?;
+        collection.register_entries()?;
+        collection.load_entries()?;
 
         return Ok(collection);
     }
 
-    fn fill_db_with_entries(&mut self) -> anyhow::Result<()> {
+    pub fn inc_entry_views(&mut self, entry_id: i64) -> anyhow::Result<()> {
+        let tx = self.db.transaction()?;
+        tx.execute(queries::INC_TOTAL_VIEWS, [entry_id])?;
+        tx.execute(queries::INC_DAILY_VIEWS, [entry_id])?;
+        tx.commit()?;
+
+        return Ok(());
+    }
+
+    pub fn add_tag(&mut self, tag: String) -> anyhow::Result<()> {
+        self.db.execute(queries::INSERT_TAG, [tag])?;
+        return Ok(());
+    }
+
+    pub fn add_tag_to_entry(&mut self, entry_id: i64, tag: &str) -> anyhow::Result<()> {
+        let tx = self.db.transaction()?;
+        tx.execute(queries::INSERT_TAG, [tag])?;
+        tx.execute(queries::ADD_TAG_TO_ENTRY, params![entry_id, tag])?;
+        tx.commit()?;
+
+        return Ok(());
+    }
+
+
+    fn register_entries(&mut self) -> anyhow::Result<()> {
         for entry in fs::read_dir(&self.path)
             .context("Failed to read directory")?
         {
@@ -98,6 +124,8 @@ impl Collection {
         return Ok(());
     }
 
+
+
     fn initialize(&mut self) -> rusqlite::Result<()> {
         dbg!("initializing new db");
 
@@ -108,6 +136,76 @@ impl Collection {
         self.db.execute_batch(schema::CREATE_ENTRY_VIEW_STATS)?;
         self.db.execute_batch(schema::CREATE_ENTRY_VIEW_HISTORY)?;
 
+        return Ok(());
+    }
+
+    fn load_entries(&mut self) -> anyhow::Result<()> {
+        // 1. Entries + view counts
+        let mut entries: Vec<Entry> = {
+            let mut stmt = self.db.prepare(queries::SELECT_ALL_ENTRIES)?;
+            let rows = stmt.query_map([], |row| {
+                Ok(Entry {
+                    id: row.get(0)?,
+                    path: PathBuf::from(row.get::<_, String>(1)?),
+                    entry_type: EntryType::from_string(&row.get::<_, String>(2)?),
+                    file_size: row.get(3)?,
+                    date_added: queries::get_date(row, 4)?,
+                    description: row.get(5)?,
+                    total_views: row.get(6)?,
+                    views_today: row.get(7)?,
+                    tags: Vec::new(),
+                    view_history: Vec::new(),
+                    texture_handle: None,
+                })
+            })?;
+            rows.collect::<Result<_, _>>()?
+        };
+
+        // Map entry id -> position in the Vec
+        let index: HashMap<i64, usize> = entries
+            .iter()
+            .enumerate()
+            .map(|(i, e)| (e.id, i))
+            .collect();
+
+        // 2. Tags
+        {
+            let mut stmt = self.db.prepare(queries::SELECT_ALL_ENTRY_TAGS)?;
+            let mut rows = stmt.query([])?;
+            while let Some(row) = rows.next()? {
+                let entry_id: i64 = row.get(0)?;
+                if let Some(&i) = index.get(&entry_id) {
+                    entries[i].tags.push(row.get(1)?);
+                }
+            }
+        }
+
+        // 3. View history
+        {
+            let mut stmt = self.db.prepare(queries::SELECT_ALL_VIEW_HISTORY)?;
+            let mut rows = stmt.query([])?;
+            while let Some(row) = rows.next()? {
+                let entry_id: i64 = row.get(0)?;
+                if let Some(&i) = index.get(&entry_id) {
+                    entries[i]
+                        .view_history
+                        .push((queries::get_date(row, 1)?, row.get(2)?));
+                }
+            }
+        }
+
+        self.entries = entries;
+        return Ok(());
+    }
+
+
+
+    fn update_entries(&mut self) -> anyhow::Result<()> {
+
+        return Ok(());
+    }
+
+    fn unregister_entries(&mut self) -> anyhow::Result<()> {
         return Ok(());
     }
 }
