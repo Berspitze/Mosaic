@@ -4,6 +4,7 @@ pub mod preview;
 pub mod sidebar;
 pub mod information;
 pub mod search;
+pub mod page_selector;
 
 pub mod tag;
 pub mod widgets;

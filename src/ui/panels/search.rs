@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use eframe::egui::{
-    self, pos2, vec2, Align, Color32, CornerRadius, CursorIcon, FontId, Key, Layout, Painter,
-    Pos2, Rect, RichText, Sense, Stroke, StrokeKind, TextEdit, Ui,
+    self, pos2, vec2, Color32, CornerRadius, CursorIcon, FontId, Key, Painter, Pos2, Rect,
+    RichText, Sense, Stroke, StrokeKind, TextEdit, Ui, Vec2,
 };
 use egui::{Frame, Margin, Shadow};
 
@@ -13,7 +13,26 @@ const CONTROL_H: f32 = 40.0;
 const RADIUS: u8 = 10;
 const INSET: f32 = 4.0;
 const INNER_RADIUS: u8 = RADIUS - INSET as u8;
+
+// Responsive limits: the header compacts between these values as width shrinks.
 const FONT_SIZE: f32 = 15.0;
+const MIN_FONT_SIZE: f32 = 11.0;
+const SEG_PAD: f32 = 16.0;
+const MIN_SEG_PAD: f32 = 8.0;
+const SORT_PAD: f32 = 14.0;
+const MIN_SORT_PAD: f32 = 10.0;
+
+const ROW_GAP: f32 = 8.0; // between filter tabs and sort dropdown
+const STACK_GAP: f32 = 10.0; // between search bar and the bottom row
+const PREFIX_GAP: f32 = 6.0;
+const CHEVRON_GAP: f32 = 10.0;
+const CHEVRON_W: f32 = 10.0;
+const POPUP_MIN_W: f32 = 140.0;
+
+const SEARCH_ICON_SIZE: f32 = 18.0;
+const SEARCH_LEFT: f32 = 12.0 + SEARCH_ICON_SIZE + 10.0; // where chips / text start
+const SEARCH_CLEAR_PAD: f32 = 36.0; // right padding when the clear button is shown
+const SEARCH_MIN_TEXT_W: f32 = 60.0;
 
 #[allow(non_camel_case_types)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -59,6 +78,112 @@ impl MediaSort {
     }
 }
 
+// ─────────────────────────── responsive layout ────────────────────────────
+
+/// How compact the bottom row is drawn this frame.
+#[derive(Clone, Copy)]
+struct RowLayout {
+    font_size: f32,
+    seg_pad: f32,
+    sort_pad: f32,
+    show_prefix: bool,
+}
+
+impl RowLayout {
+    const FULL: Self = Self {
+        font_size: FONT_SIZE,
+        seg_pad: SEG_PAD,
+        sort_pad: SORT_PAD,
+        show_prefix: true,
+    };
+    const MIN: Self = Self {
+        font_size: MIN_FONT_SIZE,
+        seg_pad: MIN_SEG_PAD,
+        sort_pad: MIN_SORT_PAD,
+        show_prefix: false,
+    };
+}
+
+/// Text widths measured once at `size`; scaled linearly for other font sizes.
+struct TextMetrics {
+    size: f32,
+    filters: [f32; 4],
+    prefix: f32,
+    value_max: f32,
+}
+
+impl TextMetrics {
+    fn measure(ui: &Ui, size: f32) -> Self {
+        let font = FontId::proportional(size);
+        let w = |s: &str| {
+            ui.painter()
+                .layout_no_wrap(s.to_owned(), font.clone(), Color32::WHITE)
+                .size()
+                .x
+        };
+        let mut filters = [0.0; 4];
+        for (i, f) in MediaFilter::ALL_FILTERS.iter().enumerate() {
+            filters[i] = w(f.label());
+        }
+        // Reserve room for the widest sort label so the control doesn't jump when it changes.
+        let value_max = MediaSort::ALL.iter().map(|s| w(s.label())).fold(0.0, f32::max);
+        Self { size, filters, prefix: w("Sort by"), value_max }
+    }
+
+    fn k(&self, l: &RowLayout) -> f32 {
+        l.font_size / self.size
+    }
+
+    fn filter_w(&self, l: &RowLayout) -> f32 {
+        let k = self.k(l);
+        INSET * 2.0 + self.filters.iter().map(|w| w * k + 2.0 * l.seg_pad).sum::<f32>()
+    }
+
+    fn sort_w(&self, l: &RowLayout) -> f32 {
+        let k = self.k(l);
+        let prefix = if l.show_prefix { self.prefix * k + PREFIX_GAP } else { 0.0 };
+        2.0 * l.sort_pad + prefix + self.value_max * k + CHEVRON_GAP + CHEVRON_W
+    }
+
+    fn row_w(&self, l: &RowLayout) -> f32 {
+        self.filter_w(l) + ROW_GAP + self.sort_w(l)
+    }
+}
+
+fn lerp(a: f32, b: f32, t: f32) -> f32 {
+    a + (b - a) * t
+}
+
+/// Pick the roomiest layout that fits `avail`. Compaction order:
+/// 1. hide the "Sort by" prefix, 2. shrink paddings, 3. shrink the font.
+fn fit_row(m: &TextMetrics, avail: f32) -> RowLayout {
+    let mut l = RowLayout::FULL;
+    if m.row_w(&l) <= avail {
+        return l;
+    }
+
+    l.show_prefix = false;
+    let loose = m.row_w(&l);
+    if loose <= avail {
+        return l;
+    }
+
+    let tight_l = RowLayout { seg_pad: MIN_SEG_PAD, sort_pad: MIN_SORT_PAD, ..l };
+    let tight = m.row_w(&tight_l);
+    if tight <= avail {
+        let t = (avail - tight) / (loose - tight);
+        l.seg_pad = lerp(MIN_SEG_PAD, SEG_PAD, t);
+        l.sort_pad = lerp(MIN_SORT_PAD, SORT_PAD, t);
+        return l;
+    }
+
+    let min = m.row_w(&RowLayout::MIN);
+    let t = if tight > min { ((avail - min) / (tight - min)).clamp(0.0, 1.0) } else { 0.0 };
+    RowLayout { font_size: lerp(MIN_FONT_SIZE, FONT_SIZE, t), ..RowLayout::MIN }
+}
+
+// ───────────────────────────────── header ─────────────────────────────────
+
 pub struct Header {
     pub query: String,
     pub tags: Vec<String>,
@@ -79,6 +204,15 @@ impl Header {
             sort_open: false,
             theme,
         }
+    }
+
+    /// Smallest size the header can be laid out in without clipping.
+    /// Measured from the active fonts, so it stays correct if you change them.
+    pub fn min_size(ui: &Ui) -> Vec2 {
+        let m = TextMetrics::measure(ui, MIN_FONT_SIZE);
+        let row = m.row_w(&RowLayout::MIN);
+        let search = SEARCH_LEFT + SEARCH_MIN_TEXT_W + SEARCH_CLEAR_PAD;
+        vec2(row.max(search).ceil(), CONTROL_H * 2.0 + STACK_GAP)
     }
 
     /// One border rule for every control: subtle at rest, stronger on hover, accent when active.
@@ -107,12 +241,10 @@ impl Header {
 
     // ───────────────────────────── search bar ─────────────────────────────
 
-    fn search_bar(&mut self, ui: &mut Ui) -> bool {
+    fn search_bar(&mut self, ui: &mut Ui, width: f32, font_size: f32) -> bool {
         let t = self.theme.clone();
 
-        // Only take one row of height, not the whole panel.
-        let (rect, bg_resp) =
-            ui.allocate_exact_size(vec2(ui.available_width(), CONTROL_H), Sense::click());
+        let (rect, bg_resp) = ui.allocate_exact_size(vec2(width, CONTROL_H), Sense::click());
         let text_id = bg_resp.id.with("text");
 
         let hovered = ui.rect_contains_pointer(rect);
@@ -122,7 +254,8 @@ impl Header {
             ui.ctx().set_cursor_icon(CursorIcon::Text);
         }
 
-        let painter = ui.painter().clone();
+        // Clip to the control (plus room for the glow) so nothing bleeds out when narrow.
+        let painter = ui.painter().with_clip_rect(rect.expand(10.0).intersect(ui.clip_rect()));
         if focused {
             // soft accent glow when focused
             let glow = Shadow {
@@ -141,12 +274,12 @@ impl Header {
             self.control_stroke(hovered, focused),
             StrokeKind::Inside,
         );
+        let painter = painter.with_clip_rect(rect.intersect(ui.clip_rect()));
 
         // magnifying glass
-        let icon_size = 18.0;
-        let icon_center = pos2(rect.left() + 12.0 + icon_size / 2.0, rect.center().y);
+        let icon_center = pos2(rect.left() + 12.0 + SEARCH_ICON_SIZE / 2.0, rect.center().y);
         let icon_color = if focused { t.text_secondary } else { t.text_muted };
-        Header::paint_magnifier(&painter, icon_center, icon_size, icon_color);
+        Header::paint_magnifier(&painter, icon_center, SEARCH_ICON_SIZE, icon_color);
 
         // clear button (clears text and tags)
         let mut right_pad = 12.0;
@@ -166,14 +299,14 @@ impl Header {
                 self.tags.clear();
                 ui.memory_mut(|m| m.request_focus(text_id));
             }
-            right_pad = 36.0;
+            right_pad = SEARCH_CLEAR_PAD;
         }
 
         // tag chips
-        let font = FontId::proportional(14.0);
+        let font = FontId::proportional((font_size - 1.0).max(MIN_FONT_SIZE));
         let chip_h = CONTROL_H - INSET * 2.0 - 2.0;
         let chip_radius = CornerRadius::same(INNER_RADIUS);
-        let mut x = icon_center.x + icon_size / 2.0 + 10.0;
+        let mut x = rect.left() + SEARCH_LEFT;
         let mut remove: Option<usize> = None;
 
         for (i, tag) in self.tags.iter().enumerate() {
@@ -186,8 +319,8 @@ impl Header {
                 vec2(w, chip_h),
             );
 
-            // Keep at least ~60px for typing; hide chips that don't fit.
-            if chip.right() > rect.right() - right_pad - 60.0 {
+            // Keep room for typing; hide chips that don't fit.
+            if chip.right() > rect.right() - right_pad - SEARCH_MIN_TEXT_W {
                 break;
             }
 
@@ -229,17 +362,17 @@ impl Header {
             self.tags.pop();
         }
 
-        // text field, starts after the chips
-        let text_font = FontId::proportional(FONT_SIZE);
-        let row_height = ui
-            .painter()
+        // text field, starts after the chips and never extends past the control
+        let text_font = FontId::proportional(font_size);
+        let row_height = painter
             .layout_no_wrap("Ag".to_owned(), text_font.clone(), t.text)
             .size()
             .y;
         let right = rect.right() - right_pad;
+        let left = x.min(right);
         let text_rect = Rect::from_min_max(
-            pos2(x, rect.center().y - row_height / 2.0),
-            pos2(right.max(x + 10.0), rect.center().y + row_height / 2.0),
+            pos2(left, rect.center().y - row_height / 2.0),
+            pos2(right.max(left), rect.center().y + row_height / 2.0),
         );
         let hint = if self.tags.is_empty() { "Search..." } else { "" };
         let resp = ui.put(
@@ -268,42 +401,49 @@ impl Header {
 
     // ──────────────────────────── filter tabs ─────────────────────────────
 
-    fn filter_tabs(&mut self, ui: &mut Ui) {
+    fn filter_tabs(&mut self, ui: &mut Ui, rect: Rect, layout: RowLayout) {
         let t = self.theme.clone();
-        let font = FontId::proportional(FONT_SIZE);
-        let seg_pad = 16.0;
+        let id = ui.id().with("filter_tabs");
+        let font = FontId::proportional(layout.font_size);
+        let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
 
-        let painter = ui.painter().clone();
+        self.paint_control_bg(&painter, rect, false, false);
+
         let galleys: Vec<_> = MediaFilter::ALL_FILTERS
             .iter()
             .map(|f| painter.layout_no_wrap(f.label().to_owned(), font.clone(), t.text))
             .collect();
-        let widths: Vec<f32> = galleys.iter().map(|g| g.size().x + seg_pad * 2.0).collect();
-        let total_w = widths.iter().sum::<f32>() + INSET * 2.0;
+        let natural: Vec<f32> = galleys.iter().map(|g| g.size().x + layout.seg_pad * 2.0).collect();
 
-        let (rect, outer) = ui.allocate_exact_size(vec2(total_w, CONTROL_H), Sense::hover());
-        self.paint_control_bg(&painter, rect, false, false);
+        // Segments use their natural width; below the minimum they shrink proportionally.
+        let inner_w = (rect.width() - INSET * 2.0).max(0.0);
+        let inner_h = (rect.height() - INSET * 2.0).max(0.0);
+        let natural_sum: f32 = natural.iter().sum();
+        let scale = if natural_sum > 0.0 { (inner_w / natural_sum).min(1.0) } else { 1.0 };
 
-        // segment rects
-        let inner_h = CONTROL_H - INSET * 2.0;
         let mut x = rect.left() + INSET;
-        let segs: Vec<Rect> = widths
+        let segs: Vec<Rect> = natural
             .iter()
             .map(|w| {
-                let r = Rect::from_min_size(pos2(x, rect.top() + INSET), vec2(*w, inner_h));
-                x += w;
+                let width = w * scale;
+                let r = Rect::from_min_size(pos2(x, rect.top() + INSET), vec2(width, inner_h));
+                x += width;
                 r
             })
             .collect();
 
-        // sliding selection pill
-        self.filter = self.filter.min(segs.len() - 1);
-        let target = segs[self.filter];
-        let anim_id = outer.id.with("indicator");
-        let ctx = ui.ctx();
-        let l = ctx.animate_value_with_time(anim_id.with("l"), target.left(), 0.15);
-        let r = ctx.animate_value_with_time(anim_id.with("r"), target.right(), 0.15);
-        let indicator = Rect::from_min_max(pos2(l, target.top()), pos2(r, target.bottom()));
+        // Sliding selection pill. Animate the index, not pixel positions, so the pill
+        // follows the segments instantly while the window is being resized.
+        let n = segs.len();
+        self.filter = self.filter.min(n - 1);
+        let pos = ui.ctx().animate_value_with_time(id.with("indicator"), self.filter as f32, 0.15);
+        let i0 = (pos.max(0.0).floor() as usize).min(n - 1);
+        let i1 = (i0 + 1).min(n - 1);
+        let f = pos - i0 as f32;
+        let indicator = Rect::from_min_max(
+            pos2(lerp(segs[i0].left(), segs[i1].left(), f), segs[i0].top()),
+            pos2(lerp(segs[i0].right(), segs[i1].right(), f), segs[i0].bottom()),
+        );
         painter.rect(
             indicator,
             CornerRadius::same(INNER_RADIUS),
@@ -314,7 +454,7 @@ impl Header {
 
         for (i, (seg, galley)) in segs.iter().zip(galleys).enumerate() {
             let resp = ui
-                .interact(*seg, outer.id.with(("seg", i)), Sense::click())
+                .interact(*seg, id.with(("seg", i)), Sense::click())
                 .on_hover_cursor(CursorIcon::PointingHand);
             if resp.clicked() {
                 self.filter = i;
@@ -329,55 +469,64 @@ impl Header {
                 t.text_muted
             };
             let pos = seg.center() - galley.size() / 2.0;
-            painter.galley_with_override_text_color(pos, galley, color);
+            painter
+                .with_clip_rect(seg.intersect(painter.clip_rect()))
+                .galley_with_override_text_color(pos, galley, color);
         }
     }
 
     // ─────────────────────────── sort dropdown ────────────────────────────
 
-    fn sort_dropdown(&mut self, ui: &mut Ui) {
+    fn sort_dropdown(&mut self, ui: &mut Ui, rect: Rect, layout: RowLayout) {
         let t = self.theme.clone();
-        let font = FontId::proportional(FONT_SIZE);
-        let painter = ui.painter().clone();
+        let id = ui.id().with("sort_dropdown");
+        let font = FontId::proportional(layout.font_size);
+        let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
 
-        let prefix = painter.layout_no_wrap("Sort by".to_owned(), font.clone(), t.text_muted);
-        let value = painter.layout_no_wrap(self.sort.label().to_owned(), font.clone(), t.text);
-        let (pw, vw, th) = (prefix.size().x, value.size().x, prefix.size().y);
-
-        let pad = 14.0;
-        let chevron_w = 10.0;
-        let size = vec2(pad + pw + 6.0 + vw + 10.0 + chevron_w + pad, CONTROL_H);
-        let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
-        let resp = resp.on_hover_cursor(CursorIcon::PointingHand);
-
-        self.paint_control_bg(&painter, rect, resp.hovered(), self.sort_open);
-
-        let y = rect.center().y - th / 2.0;
-        let mut x = rect.left() + pad;
-        painter.galley(pos2(x, y), prefix, t.text_muted);
-        x += pw + 6.0;
-        painter.galley(pos2(x, y), value, t.text);
-        x += vw + 10.0;
-
-        let open_t = ui.ctx().animate_bool_with_time(resp.id.with("chev"), self.sort_open, 0.12);
-        Header::paint_chevron(
-            &painter,
-            pos2(x + chevron_w / 2.0, rect.center().y),
-            open_t,
-            t.text_secondary,
-        );
-
+        let resp = ui
+            .interact(rect, id, Sense::click())
+            .on_hover_cursor(CursorIcon::PointingHand);
         if resp.clicked() {
             self.sort_open = !self.sort_open;
         }
+
+        self.paint_control_bg(&painter, rect, resp.hovered(), self.sort_open);
+
+        let cy = rect.center().y;
+        let mut x = rect.left() + layout.sort_pad;
+
+        if layout.show_prefix {
+            let prefix = painter.layout_no_wrap("Sort by".to_owned(), font.clone(), t.text_muted);
+            let ps = prefix.size();
+            painter.galley(pos2(x, cy - ps.y / 2.0), prefix, t.text_muted);
+            x += ps.x + PREFIX_GAP;
+        }
+
+        // Chevron is pinned to the right edge; the value is clipped before it if space runs out.
+        let chevron_c = pos2(rect.right() - layout.sort_pad - CHEVRON_W / 2.0, cy);
+        let value = painter.layout_no_wrap(self.sort.label().to_owned(), font, t.text);
+        let vs = value.size();
+        let value_right = (chevron_c.x - CHEVRON_W / 2.0 - CHEVRON_GAP / 2.0).max(x);
+        let value_clip = Rect::from_min_max(pos2(x, rect.top()), pos2(value_right, rect.bottom()))
+            .intersect(painter.clip_rect());
+        painter
+            .with_clip_rect(value_clip)
+            .galley(pos2(x, cy - vs.y / 2.0), value, t.text);
+
+        let open_t = ui.ctx().animate_bool_with_time(id.with("chev"), self.sort_open, 0.12);
+        Header::paint_chevron(&painter, chevron_c, open_t, t.text_secondary);
 
         if !self.sort_open {
             return;
         }
 
-        let area = egui::Area::new(resp.id.with("popup"))
+        // Popup is at least POPUP_MIN_W wide and right-aligned with the control.
+        let popup_w = rect.width().max(POPUP_MIN_W);
+        let popup_pos = pos2(rect.right() - popup_w, rect.bottom() + 6.0);
+
+        let area = egui::Area::new(id.with("popup"))
             .order(egui::Order::Foreground)
-            .fixed_pos(rect.left_bottom() + vec2(0.0, 6.0))
+            .fixed_pos(popup_pos)
             .show(ui.ctx(), |ui| {
                 Frame::new()
                     .fill(t.panel)
@@ -392,7 +541,7 @@ impl Header {
                     })
                     .show(ui, |ui| {
                         ui.spacing_mut().item_spacing.y = 2.0;
-                        let w = rect.width() - INSET * 2.0;
+                        let w = popup_w - INSET * 2.0;
                         for s in MediaSort::ALL {
                             let (row, item) = ui.allocate_exact_size(vec2(w, 32.0), Sense::click());
                             let item = item.on_hover_cursor(CursorIcon::PointingHand);
@@ -492,17 +641,30 @@ impl Header {
 impl Screen for Header {
     fn ui(&mut self, ui: &mut egui::Ui) -> Vec<super::UiCommand> {
         ui.vertical(|ui| {
-            ui.spacing_mut().item_spacing = vec2(8.0, 10.0);
-            self.search_bar(ui);
-            ui.horizontal(|ui| {
-                self.filter_tabs(ui);
-                // push the dropdown to the right edge, same row height
-                ui.allocate_ui_with_layout(
-                    vec2(ui.available_width(), CONTROL_H),
-                    Layout::right_to_left(Align::Center),
-                    |ui| self.sort_dropdown(ui),
-                );
-            });
+            ui.spacing_mut().item_spacing = vec2(ROW_GAP, STACK_GAP);
+
+            let avail = ui.available_width().max(0.0);
+            let layout = fit_row(&TextMetrics::measure(ui, FONT_SIZE), avail);
+
+            self.search_bar(ui, avail, layout.font_size);
+
+            // Bottom row: one rect for the whole row, split explicitly so both
+            // controls always stay inside the available width.
+            let (row, _) = ui.allocate_exact_size(vec2(avail, CONTROL_H), Sense::hover());
+            let m = TextMetrics::measure(ui, layout.font_size);
+            let sort_w = m.sort_w(&layout).min(row.width());
+            let filter_w = m
+                .filter_w(&layout)
+                .min((row.width() - sort_w - ROW_GAP).max(0.0));
+
+            let filter_rect = Rect::from_min_size(row.min, vec2(filter_w, CONTROL_H));
+            let sort_rect = Rect::from_min_size(
+                pos2(row.right() - sort_w, row.top()),
+                vec2(sort_w, CONTROL_H),
+            );
+
+            self.filter_tabs(ui, filter_rect, layout);
+            self.sort_dropdown(ui, sort_rect, layout);
         });
 
         Vec::new()

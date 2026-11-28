@@ -7,11 +7,11 @@ pub struct Application {
 }
 
 impl Application {
-    pub fn new() -> Self {
+    pub fn new(width: f32, height: f32,) -> Self {
         let collection = Collection::open(Path::new("/Users/bearn/Documents/.vid/")).unwrap();
 
         return Self {
-            gui: UI::new(),
+            gui: UI::new(width, height),
         };
     }
 }

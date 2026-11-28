@@ -23,20 +23,26 @@ pub struct UI {
     dashboard: Dashboard,
 
     activate_theme: bool,
+
+    width: f32,
+    height: f32,
 }
 
 impl UI {
-    pub fn new() -> Self {
+    pub fn new(width: f32, height: f32) -> Self {
         let theme = Arc::new(Theme::dark());
 
         return Self {
             state: ActivePanelState::DASHBOARD_PANEL,
 
             launch_page_panel: LaunchPagePanel::new(theme.clone()),
-            dashboard: Dashboard::new(theme.clone()),
+            dashboard: Dashboard::new(width, height, theme.clone()),
             theme: theme,
 
             activate_theme: false,
+
+            width,
+            height,
         };
     }
 

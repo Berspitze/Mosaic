@@ -5,9 +5,12 @@ pub mod ui;
 pub mod database;
 
 fn main() -> eframe::Result {
+    let width = 1000.0;
+    let height = 600.0;
+
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size([1000.0, 600.0])
+            .with_inner_size([width, height])
             .with_min_inner_size([500.0, 300.0]),
         ..Default::default()
     };
@@ -31,7 +34,7 @@ fn main() -> eframe::Result {
             #[cfg(debug_assertions)] {
                 cc.egui_ctx.set_debug_on_hover(true);
             }
-            Ok(Box::new(app::Application::new()))
+            Ok(Box::new(app::Application::new(width, height)))
         }),
     );
 }
