@@ -1,6 +1,6 @@
-use std::path::Path;
+use std::{path::Path, sync::Arc};
 
-use crate::{database::collection::Collection, ui::UI};
+use crate::{database::collection::Collection, ui::{self, UI}};
 
 pub struct Application {
     gui: UI,

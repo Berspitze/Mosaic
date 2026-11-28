@@ -1,99 +1,114 @@
-use egui::{Color32, CornerRadius, Stroke, Vec2};
+use egui::{Color32, Context, CornerRadius, Stroke, Visuals};
 
-#[derive(Clone, Debug)]
 pub struct Theme {
-    // --- surfaces ---
-    pub background: Color32, 
+    // Backgrounds
+    pub background: Color32,
+    pub surface: Color32,
+    pub surface_hover: Color32,
+    pub surface_active: Color32,
+    pub sidebar: Color32,
     pub panel: Color32,
-    pub panel_nested: Color32,
+
+    // Borders
     pub border: Color32,
+    pub border_subtle: Color32,
 
-    // --- text ---
+    // Text
     pub text: Color32,
-    pub muted_text: Color32,
+    pub text_secondary: Color32,
+    pub text_muted: Color32,
 
-    // --- accent ---
+    // Accent
     pub accent: Color32,
-    pub accent_hovered: Color32,
+    pub accent_hover: Color32,
+    pub accent_soft: Color32,
 
-    // --- buttons ---
-    pub button: Color32,
-    pub button_hovered: Color32,
-    pub button_active: Color32,
-    pub button_text: Color32,
-
-    // --- inputs ---
-    pub input_bg: Color32,
-    // pub input_stroke: Color32,
-    // pub input_stroke_focused: Color32,
-
-    // --- selection ---
-    pub selected: Color32,
-    pub selected_text: Color32,
-
-    // --- semantic ---
-    pub error: Color32,
+    // Semantic
     pub success: Color32,
-
-    // --- typography ---
-    pub title_size: f32,
-    pub heading_size: f32,
-    pub body_size: f32,
-    pub small_size: f32,
-
-    // --- layout ---
-    pub button_size: Vec2,
-    pub input_height: f32,
-    pub spacing: f32,
-    pub padding: f32,
-    pub rounding: f32,
+    pub warning: Color32,
+    pub danger: Color32,
 }
 
 impl Theme {
     pub fn dark() -> Self {
         Self {
-            background: Color32::from_rgb(18, 19, 23),
-            panel: Color32::from_rgb(27, 29, 35),
-            panel_nested: Color32::from_rgb(20, 21, 26),
-            border: Color32::from_rgb(45, 48, 56),
+            background: Color32::from_rgb(25, 27, 35),
+            surface: Color32::from_rgb(34, 36, 46),
+            surface_hover: Color32::from_rgb(45, 47, 59),
+            surface_active: Color32::from_rgb(55, 55, 83),
+            sidebar: Color32::from_rgb(29, 31, 40),
+            panel: Color32::from_rgb(31, 33, 43),
 
-            text: Color32::from_rgb(230, 231, 235),
-            muted_text: Color32::from_rgb(150, 153, 163),
+            border: Color32::from_rgb(57, 59, 72),
+            border_subtle: Color32::from_rgb(46, 48, 59),
 
-            accent: Color32::from_rgb(88, 130, 255),
-            accent_hovered: Color32::from_rgb(110, 150, 255),
+            text: Color32::from_rgb(237, 237, 245),
+            text_secondary: Color32::from_rgb(179, 181, 197),
+            text_muted: Color32::from_rgb(135, 137, 155),
 
-            button: Color32::from_rgb(38, 41, 49),
-            button_hovered: Color32::from_rgb(50, 54, 64),
-            button_active: Color32::from_rgb(30, 33, 40),
-            button_text: Color32::from_rgb(230, 231, 235),
+            accent: Color32::from_rgb(112, 105, 255),
+            accent_hover: Color32::from_rgb(132, 125, 255),
+            accent_soft: Color32::from_rgb(63, 61, 119),
 
-            input_bg: Color32::from_rgb(20, 21, 26),
-
-            selected: Color32::from_rgb(88, 130, 255),
-            selected_text: Color32::from_rgb(255, 255, 255),
-
-            error: Color32::from_rgb(235, 90, 90),
-            success: Color32::from_rgb(90, 200, 130),
-
-            title_size: 24.0,
-            heading_size: 17.0,
-            body_size: 14.0,
-            small_size: 12.0,
-
-            button_size: Vec2::new(120.0, 30.0),
-            input_height: 28.0,
-            spacing: 10.0,
-            padding: 10.0,
-            rounding: 6.0,
+            success: Color32::from_rgb(100, 190, 110),
+            warning: Color32::from_rgb(240, 170, 80),
+            danger: Color32::from_rgb(235, 100, 110),
         }
     }
 
-    pub fn corner_radius(&self) -> CornerRadius {
-        return CornerRadius::same(self.rounding.round() as u8);
-    }
+    pub fn apply(&self, ctx: &Context) {
+        let mut visuals = Visuals::dark();
 
-    pub fn stroke(&self, color: Color32) -> Stroke {
-        return Stroke::new(1.0, color);
+        visuals.panel_fill = self.background;
+        visuals.window_fill = self.panel;
+        visuals.extreme_bg_color = self.background;
+        visuals.faint_bg_color = self.surface;
+        visuals.code_bg_color = self.surface;
+
+        visuals.override_text_color = Some(self.text);
+
+        visuals.selection.bg_fill = self.accent_soft;
+        visuals.selection.stroke = Stroke::new(1.0, self.accent);
+
+        visuals.widgets.noninteractive.bg_fill = self.surface;
+        visuals.widgets.noninteractive.fg_stroke =
+            Stroke::new(1.0, self.text_secondary);
+
+        visuals.widgets.inactive.bg_fill = self.surface;
+        visuals.widgets.inactive.weak_bg_fill = self.surface;
+        visuals.widgets.inactive.fg_stroke =
+            Stroke::new(1.0, self.text_secondary);
+        visuals.widgets.inactive.bg_stroke =
+            Stroke::new(1.0, self.border);
+
+        visuals.widgets.hovered.bg_fill = self.surface_hover;
+        visuals.widgets.hovered.fg_stroke =
+            Stroke::new(1.0, self.text);
+        visuals.widgets.hovered.bg_stroke =
+            Stroke::new(1.0, self.accent);
+
+        visuals.widgets.active.bg_fill = self.surface_active;
+        visuals.widgets.active.fg_stroke =
+            Stroke::new(1.0, self.text);
+        visuals.widgets.active.bg_stroke =
+            Stroke::new(1.0, self.accent);
+
+        visuals.widgets.open.bg_fill = self.surface_active;
+
+        visuals.window_corner_radius = CornerRadius::same(12);
+        visuals.menu_corner_radius = CornerRadius::same(8);
+        visuals.window_stroke = Stroke::new(1.0, self.border);
+        visuals.popup_shadow = egui::epaint::Shadow::NONE;
+
+        ctx.set_visuals(visuals);
+
+        let mut style = (*ctx.style_of(egui::Theme::Dark)).clone();
+
+        style.spacing.item_spacing = egui::vec2(8.0, 8.0);
+        style.spacing.button_padding = egui::vec2(12.0, 8.0);
+        style.spacing.window_margin = egui::Margin::same(16);
+
+        ctx.set_style_of(egui::Theme::Dark, style);
     }
 }
+

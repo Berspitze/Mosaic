@@ -21,6 +21,8 @@ pub struct UI {
     // panels
     launch_page_panel: LaunchPagePanel,
     dashboard: Dashboard,
+
+    activate_theme: bool,
 }
 
 impl UI {
@@ -28,16 +30,23 @@ impl UI {
         let theme = Arc::new(Theme::dark());
 
         return Self {
-            theme: theme.clone(),
             state: ActivePanelState::DASHBOARD_PANEL,
 
             launch_page_panel: LaunchPagePanel::new(theme.clone()),
             dashboard: Dashboard::new(theme.clone()),
+            theme: theme,
+
+            activate_theme: false,
         };
     }
 
 
     pub fn ui(&mut self, ui: &mut egui::Ui) -> Vec<panels::UiCommand> {
+        if !self.activate_theme {
+            self.theme.apply(ui.ctx());
+            self.activate_theme = true;
+        }
+
         match self.state {
             ActivePanelState::LAUNCH_PAGE_PANEL => self.launch_page_panel.ui(ui),
             ActivePanelState::DASHBOARD_PANEL => self.dashboard.ui(ui),

@@ -21,7 +21,7 @@ pub struct Dashboard {
 impl Dashboard {
     pub fn new(theme: Arc<Theme>) -> Self {
         return Self {
-            search_bar: search::Header::new(),
+            search_bar: search::Header::new(theme.clone()),
             theme,
         };
     }
@@ -39,7 +39,7 @@ impl Screen for Dashboard {
                 strip.cell(|ui| sidebar::show(ui, Entry::new(crate::database::entry::EntryType::VIDEO, path)));
                 strip.strip(|builder| {
                     builder
-                        .size(Size::relative(0.05))
+                        .size(Size::relative(0.1))
                         .size(Size::remainder())
                         .vertical(|mut strip| {
                             strip.cell(|ui| { let _ = self.search_bar.ui(ui); });
