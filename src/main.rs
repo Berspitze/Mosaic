@@ -35,7 +35,7 @@ fn main() -> eframe::Result {
             #[cfg(debug_assertions)] {
                 cc.egui_ctx.set_debug_on_hover(true);
             }
-            Ok(Box::new(app::Application::new(width, height)))
+            Ok(Box::new(app::Application::new(&cc.egui_ctx, width, height)))
         }),
     );
 }

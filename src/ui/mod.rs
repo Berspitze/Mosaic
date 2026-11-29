@@ -29,14 +29,14 @@ pub struct UI {
 }
 
 impl UI {
-    pub fn new(width: f32, height: f32) -> Self {
+    pub fn new(cc: &egui::Context, width: f32, height: f32) -> Self {
         let theme = Arc::new(Theme::dark());
 
         return Self {
             state: ActivePanelState::DASHBOARD_PANEL,
 
             launch_page_panel: LaunchPagePanel::new(theme.clone()),
-            dashboard: Dashboard::new(width, height, theme.clone()),
+            dashboard: Dashboard::new(cc, width, height, theme.clone()),
             theme: theme,
 
             activate_theme: false,

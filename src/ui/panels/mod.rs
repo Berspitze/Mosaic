@@ -1,7 +1,7 @@
 pub mod launch_page;
 pub mod dashboard;
 pub mod preview;
-pub mod sidebar;
+pub mod navigation;
 pub mod information;
 pub mod search;
 pub mod page_selector;

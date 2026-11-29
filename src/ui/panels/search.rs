@@ -529,7 +529,7 @@ impl Header {
             .fixed_pos(popup_pos)
             .show(ui.ctx(), |ui| {
                 Frame::new()
-                    .fill(t.panel)
+                    .fill(t.information)
                     .stroke(Stroke::new(1.0, t.border))
                     .corner_radius(CornerRadius::same(RADIUS))
                     .inner_margin(Margin::same(INSET as i8))

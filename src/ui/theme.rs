@@ -7,7 +7,7 @@ pub struct Theme {
     pub surface_hover: Color32,
     pub surface_active: Color32,
     pub sidebar: Color32,
-    pub panel: Color32,
+    pub information: Color32,
 
     // Borders
     pub border: Color32,
@@ -37,7 +37,7 @@ impl Theme {
             surface_hover: Color32::from_rgb(45, 47, 59),
             surface_active: Color32::from_rgb(55, 55, 83),
             sidebar: Color32::from_rgb(29, 31, 40),
-            panel: Color32::from_rgb(31, 33, 43),
+            information: Color32::from_rgb(31, 33, 43),
 
             border: Color32::from_rgb(57, 59, 72),
             border_subtle: Color32::from_rgb(46, 48, 59),
@@ -60,7 +60,7 @@ impl Theme {
         let mut visuals = Visuals::dark();
 
         visuals.panel_fill = self.background;
-        visuals.window_fill = self.panel;
+        visuals.window_fill = self.information;
         visuals.extreme_bg_color = self.background;
         visuals.faint_bg_color = self.surface;
         visuals.code_bg_color = self.surface;
