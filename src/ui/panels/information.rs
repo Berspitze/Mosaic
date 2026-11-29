@@ -1,10 +1,18 @@
 use std::{path::PathBuf, sync::Arc, time::Duration};
 
 use chrono::NaiveDate;
-use egui::{Layout, Vec2};
+use egui::{Align, Layout, Vec2};
+use elegance::{Accent, TagInput};
 
 use crate::{database::entry::{Entry, EntryMetadata, EntryType}, ui::{panels::{Screen, widgets::EditableLabel}, theme::Theme}};
 
+// for editing information
+struct InformationDraft {
+    file_name: String,
+    creator: String,
+    source: String,
+    tags: Vec<String>,
+}
 
 pub struct Information {
     file_name_label: String,
@@ -19,6 +27,7 @@ pub struct Information {
     selected_tag: i32,
 
     edit_requested: bool,
+    draft: Option<InformationDraft>,
 
     theme: Arc<Theme>,
 }
@@ -36,6 +45,7 @@ impl Information {
             total_views: 192,
             tags: vec!["aesthetic".into(), "food".into(), "review".into()],
             selected_tag: -1,
+            draft: None,
             edit_requested: false,
         };
     }
@@ -96,6 +106,80 @@ impl Information {
             );
         });
     }
+
+    fn show_edit_drawer(&mut self, ctx: &egui::Context) {
+        let Some(draft) = self.draft.as_mut() else {
+            return;
+        };
+
+        let mut save = false;
+        let mut cancel = false;
+
+        elegance::Drawer::new("edit_information", &mut true)
+            .side(elegance::DrawerSide::Left)
+            .width(420.0)
+            .title("Edit information")
+            .close_on_escape(cancel)
+            .show(ctx, |ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    ui.label("General");
+
+                    ui.add(
+                        egui::TextEdit::singleline(&mut draft.file_name)
+                            .hint_text("Filename"),
+                    );
+
+                    ui.add(
+                        egui::TextEdit::singleline(&mut draft.creator)
+                            .hint_text("Creator"),
+                    );
+
+                    ui.add(
+                        egui::TextEdit::singleline(&mut draft.source)
+                            .hint_text("Source URL"),
+                    );
+
+                    ui.separator();
+
+                    ui.allocate_ui(egui::vec2(360.0, 0.0), |ui| {
+                        TagInput::new("r_ti_skills", &mut draft.tags)
+                            .label("Tags")
+                            .placeholder("Add a tag...")
+                            .accent(Accent::Purple)
+                            .show(ui);
+                    });
+                });
+
+                ui.separator();
+
+                ui.with_layout(egui::Layout::bottom_up(egui::Align::Center), |ui| {
+
+                    ui.horizontal(|ui| {
+                        if ui.button("Cancel").clicked() {
+                            cancel = true;
+                        }
+
+                        ui.with_layout(
+                            egui::Layout::right_to_left(egui::Align::Center),
+                            |ui| {
+                                if ui.button("Save").clicked() {
+                                    save = true;
+                                }
+                            },
+                        );
+                    });
+                });
+
+            });
+
+        if save {
+            self.edit_requested = true;
+        }
+
+        if cancel {
+            self.draft = None;
+        }
+    }
 }
 
 impl Screen for Information {
@@ -103,16 +187,40 @@ impl Screen for Information {
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 14.0;
 
+            if self.draft.is_some() {
+                self.show_edit_drawer(ui);
+            }
+
             // Title
             ui.add_space(4.0);
-            ui.add(
-                egui::Label::new(
-                    egui::RichText::new(&self.file_name_label)
-                        .size(15.0)
-                        .strong(),
-                )
-                .wrap_mode(egui::TextWrapMode::Wrap),
-            );
+            ui.horizontal(|ui| {
+                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                    ui.add(
+                        egui::Label::new(
+                            egui::RichText::new(&self.file_name_label)
+                                .size(15.0)
+                                .strong(),
+                        )
+                        .wrap_mode(egui::TextWrapMode::Wrap),
+                    );
+
+                    let response = ui.add(egui::Image::new(
+                        egui::include_image!("../../../res/icons/edit.svg"))
+                        .fit_to_exact_size(egui::vec2(20.0, 20.0))
+                        .sense(egui::Sense::click())
+                    );
+
+                    if response.clicked() {
+                        self.draft = Some(InformationDraft {
+                            file_name: self.file_name_label.clone(),
+                            creator: self.creator_label.clone(),
+                            source: self.source_label.clone(),
+                            tags: self.tags.clone(),
+                        });
+                    }
+                });
+            });
+
 
             ui.separator();
 
