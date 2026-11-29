@@ -1,8 +1,9 @@
 use std::{path::Path, sync::Arc};
 
+use egui::{Pos2, Rect, Vec2};
 use egui_extras::{Size, StripBuilder};
 
-use crate::{database::entry::Entry, ui::{panels::{Screen, page_selector::PageSelector, search}, theme::Theme}};
+use crate::{database::entry::Entry, ui::{panels::{Screen, information::Information, page_selector::PageSelector, search}, theme::Theme}};
 use super::{sidebar, preview, information};
 
 pub enum DashboardState {
@@ -16,6 +17,7 @@ pub struct Dashboard {
     search_bar: search::Header,
 
     page_selector: PageSelector,
+    information: Information,
     
     theme: Arc<Theme>,
     width: f32,
@@ -27,6 +29,7 @@ impl Dashboard {
         return Self {
             search_bar: search::Header::new(theme.clone()),
             page_selector: PageSelector::new(theme.clone()),
+            information: Information::new(theme.clone()),
             theme,
             width,
             height,
@@ -37,6 +40,21 @@ impl Dashboard {
 impl Screen for Dashboard {
     fn ui(&mut self, ui: &mut egui::Ui) -> Vec<super::UiCommand> {
         let path = Path::new("test");
+
+        let padding = ui.style().spacing.item_spacing;
+        let size: Vec2 = Vec2::new(
+            ui.available_size().x + padding.x * 2.0, 
+            ui.available_size().y + padding.y * 2.0
+        );
+
+        ui.painter().rect_filled(
+            egui::Rect::from_min_max(
+                egui::pos2(size.x * 0.827, 0.0),
+                Pos2{ x: size.x, y: size.y },
+            ),
+            0.0,
+            self.theme.sidebar
+        );
 
         StripBuilder::new(ui)
             .size(Size::relative(0.12))
@@ -61,7 +79,9 @@ impl Screen for Dashboard {
                             });
                         });
                 });
-                strip.cell(|ui| information::show(ui));
+                strip.cell(|ui| {
+                    let _ = self.information.ui(ui);
+                });
             });
 
         return Vec::new();

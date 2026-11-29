@@ -31,6 +31,7 @@ fn main() -> eframe::Result {
             theme.install(&cc.egui_ctx);
 
             cc.egui_ctx.set_visuals(egui::Visuals::dark());
+            egui_extras::install_image_loaders(&cc.egui_ctx);
             #[cfg(debug_assertions)] {
                 cc.egui_ctx.set_debug_on_hover(true);
             }

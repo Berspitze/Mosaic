@@ -274,3 +274,58 @@ pub fn paint_pill(
 ) -> bool {
     return false;
 }
+
+
+
+pub struct EditableLabel {
+    pub value: String,
+    editing: bool,
+    original_value: String,
+}
+
+impl EditableLabel {
+    pub fn new(value: String) -> Self {
+        Self {
+            original_value: value.clone(),
+            value,
+            editing: false,
+        }
+    }
+
+    pub fn ui(&mut self, ui: &mut egui::Ui) -> bool {
+        let mut changed = false;
+
+        if self.editing {
+            let response = ui.add(
+                egui::TextEdit::singleline(&mut self.value)
+                    .desired_width(ui.available_width())
+            );
+
+            if response.lost_focus()
+                && ui.input(|i| i.key_pressed(egui::Key::Enter))
+            {
+                self.editing = false;
+                changed = self.value != self.original_value;
+            }
+
+            if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                self.value = self.original_value.clone();
+                self.editing = false;
+            }
+        } else {
+            let response = ui.add(
+                egui::Label::new(&self.value)
+                    .sense(egui::Sense::click())
+                    .truncate()
+            );
+
+            if response.clicked() {
+                self.original_value = self.value.clone();
+                self.editing = true;
+                ui.memory_mut(|mem| mem.request_focus(response.id));
+            }
+        }
+
+        changed
+    }
+}

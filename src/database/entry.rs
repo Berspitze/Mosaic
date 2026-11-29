@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::{fmt::format, path::{Path, PathBuf}};
 
 use chrono::NaiveDate;
 
@@ -48,6 +48,40 @@ impl EntryType {
 }
 
 #[derive(Clone)]
+pub enum EntryMetadata {
+    Image { width: u32, height: u32 },
+    Video { duration: std::time::Duration, },
+    Album { total_entries: usize, },
+    Unknown,
+}
+
+impl EntryMetadata {
+    pub fn to_string(&self) -> String {
+        match self {
+            EntryMetadata::Image { width, height } => {
+                return String::from(format!("{} x {}", width, height));
+            },
+            EntryMetadata::Video { duration } => {
+                let total_seconds = duration.as_secs();
+
+                let hours = total_seconds / 3600;
+                let minutes = (total_seconds % 3600) / 60;
+                let seconds = total_seconds % 60;
+
+                if hours > 0 {
+                    return format!("{hours}:{minutes:02}:{seconds:02}");
+                } else {
+                    return format!("{minutes}:{seconds:02}");
+                }
+            },
+            EntryMetadata::Album { total_entries } => {
+                return format!("Total Entries {}", total_entries);
+            },
+            EntryMetadata::Unknown => String::from("Unknown"),
+        }
+    }
+}
+
 pub struct Entry {
     pub id: i64,
     pub entry_type: EntryType,
@@ -55,8 +89,10 @@ pub struct Entry {
     // core information
     pub path: PathBuf,
     pub description: Option<String>,
-    pub file_size: i64,
+    pub metadata: EntryMetadata,
     pub date_added: NaiveDate,
+    pub creator: String,
+    pub source: String, // urls
 
     // search information
     pub tags: Vec<String>,
@@ -90,8 +126,10 @@ impl Entry {
             entry_type,
             path: path.to_path_buf(),
             description: Some(String::new()),
-            file_size: 0,
+            metadata: EntryMetadata::Unknown,
             date_added: chrono::Local::now().date_naive(),
+            creator: String::new(),
+            source: String::new(),
             tags: Vec::new(),
             total_views: 0,
             views_today: 0,
