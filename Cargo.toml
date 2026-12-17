@@ -7,6 +7,10 @@ edition = "2024"
 name = "app"
 path = "src/main.rs"
 
+[profile.profiling]
+inherits = "release"
+debug = true
+stirp = "none"
 
 [dependencies]
 anyhow = "1.0.104"
@@ -16,5 +20,7 @@ egui = "0.37.0"
 egui-elegance = "0.21.1"
 egui_extras = { version = "0.37.0", features = ["image", "svg"] }
 image = { version = "0.25", features = ["png"] }
+rfd = "0.18.0"
 rusqlite = "0.43.0"
+tracy-client = "0.19.1"
 

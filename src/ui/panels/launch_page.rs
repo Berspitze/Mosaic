@@ -46,39 +46,38 @@ impl LaunchPagePanel {
     //         });
     // }
 
-//     pub fn info_ui(&mut self, ui: &mut egui::Ui) {
-//         ui.vertical(:)
-//     }
-//
-//     pub fn selector_ui(&mut self, ui: &mut egui::Ui) {
-//         let text = self.theme.text;
-//         let dim = text.gamma_multiply(0.6);
-//
-//
-//         ui.add_space(8.0);
-//         ui.label(RichText::new("Collections").size(26.0).strong().color(text));
-//         Frame::new()
-//             .fill(self.theme.panel)
-//             .corner_radius(self.theme.corner_radius())
-//             .inner_margin(Margin::symmetric(12, 8))
-//             .show(ui, |ui| {
-//                 ui.set_width(ui.available_width());
-//                 ui.horizontal(|ui| {
-//                     ui.label(RichText::new("> ").color(dim));
-//                     let edit = ui.add(
-//                         TextEdit::singleline(&mut self.query)
-//                             .hint_text("Search Collections...")
-//                             .frame(Frame::NONE)
-//                             .desired_width(f32::INFINITY),
-//                     );
-//
-//                     if self.focus_frame {
-//                         edit.request_focus();
-//                         self.focus_frame = false;
-//                     }
-//                 });
-//             });
-//     }
+    pub fn info_ui(&mut self, ui: &mut egui::Ui) {
+    }
+
+    pub fn selector_ui(&mut self, ui: &mut egui::Ui) {
+        let text = self.theme.text;
+        let dim = text.gamma_multiply(0.6);
+
+
+        ui.add_space(8.0);
+        ui.label(RichText::new("Collections").size(26.0).strong().color(text));
+        Frame::new()
+            .fill(self.theme.background)
+            .corner_radius(8.0)
+            .inner_margin(Margin::symmetric(12, 8))
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("> ").color(dim));
+                    let edit = ui.add(
+                        TextEdit::singleline(&mut self.query)
+                            .hint_text("Search Collections...")
+                            .frame(Frame::NONE)
+                            .desired_width(f32::INFINITY),
+                    );
+
+                    // if self.focus_frame {
+                    //     edit.request_focus();
+                    //     self.focus_frame = false;
+                    // }
+                });
+            });
+    }
 }
 
 impl Screen for LaunchPagePanel {
@@ -88,10 +87,10 @@ impl Screen for LaunchPagePanel {
             .size(Size::remainder())
             .horizontal(|mut strip| {
                 strip.cell(|ui| {
-                    // self.selector_ui(ui);
+                    self.selector_ui(ui);
                 });
                 strip.cell(|ui| {
-                    // self.info_ui(ui);
+                    self.info_ui(ui);
                 });
             });
 

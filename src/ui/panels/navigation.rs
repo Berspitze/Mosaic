@@ -3,7 +3,7 @@ use std::{collections::BTreeSet, sync::Arc};
 use eframe::egui::{
     vec2, Align2, FontId, Frame, Margin, Response, Sense,
 };
-use egui::{Align, Color32, CornerRadius, CursorIcon, Layout, RichText, Stroke, StrokeKind, TextFormat, collapsing_header::CollapsingState, pos2, text::LayoutJob};
+use egui::{Align, Color32, CornerRadius, CursorIcon, Layout, RichText, Stroke, StrokeKind, TextFormat, collapsing_header::CollapsingState, include_image, pos2, text::LayoutJob};
 use elegance::{Accent, Button, glyphs};
 
 use crate::{database::entry::Entry, ui::{panels::Screen, theme::Theme}};
@@ -17,6 +17,11 @@ pub struct Navigation {
     theme: Arc<Theme>,
     tags: Vec<TagInfo>,
     selected_tags: BTreeSet<String>,
+
+    pub back_to_collection: bool,
+    pub dashboard: bool,
+    pub settings: bool,
+
 }
 
 impl Navigation {
@@ -32,6 +37,9 @@ impl Navigation {
                 TagInfo{ name: "Videos".to_string(), count: 8 },
             ],
             selected_tags: BTreeSet::new(),
+            back_to_collection: false,
+            dashboard: false,
+            settings: false,
         };
     }
 
@@ -121,54 +129,176 @@ impl Navigation {
             self.toggle_tag(&name);
         }
     }
+
+    fn nav_button(
+        ui: &mut egui::Ui,
+        name: &str,
+        icon_path: egui::ImageSource<'static>,
+        active: bool,
+        height: f32,
+    ) -> bool {
+        let (rect, response) = ui.allocate_exact_size(
+            egui::vec2(ui.available_width(), height),
+            egui::Sense::click()
+        );
+
+        if ui.is_rect_visible(rect) {
+            // button colors
+            let fill = if active {
+                egui::Color32::from_rgb(64, 60, 120)
+            } else if response.hovered() {
+                egui::Color32::from_rgb(64, 0, 120)
+            } else {
+                egui::Color32::TRANSPARENT
+            };
+            let fg = if active || response.hovered() {
+                egui::Color32::WHITE
+            } else {
+                egui::Color32::from_gray(170)
+            };
+
+            ui.painter().rect_filled(
+                rect, 
+                egui::CornerRadius::same(height as u8 / 2), 
+                fill
+            );
+
+            let icon_rect = egui::Rect::from_center_size(
+                egui::pos2(rect.left() + 20.0, rect.center().y),
+                egui::Vec2::splat(22.0),
+            );
+            egui::Image::new(icon_path)
+                .tint(fg)
+                .paint_at(ui, icon_rect);
+
+            ui.painter().text(
+                egui::pos2(rect.left() + 48.0, rect.center().y),
+                egui::Align2::LEFT_CENTER,
+                name,
+                egui::FontId::proportional(10.0),
+                fg,
+            );
+        }
+
+        return response.clicked();
+    }
 }
 
 impl Screen for Navigation {
     fn ui(&mut self, ui: &mut egui::Ui) -> Vec<super::UiCommand> {
-let id = ui.make_persistent_id("tags_header");
-let mut state = CollapsingState::load_with_default_open(ui.ctx(), id, false);
+        let height = 32.0;
 
-ui.horizontal(|ui| {
-    state.show_toggle_button(ui, |ui, openness, response| {
-        let visuals = ui.style().interact(response);
-        let rect = response.rect;
-        let rect = egui::Rect::from_center_size(
-            rect.center(),
-            egui::vec2(rect.width(), rect.height()) * 0.75,
+        let (rect, response) = ui.allocate_exact_size(
+            egui::vec2(ui.available_width(), height),
+            egui::Sense::click()
         );
-        let rect = rect.expand(visuals.expansion);
-        let mut points = vec![rect.left_top(), rect.right_top(), rect.center_bottom()];
-        let rotation = egui::emath::Rot2::from_angle(
-            egui::remap(openness, 0.0..=1.0, -std::f32::consts::TAU / 4.0..=0.0),
-        );
-        for p in &mut points {
-            *p = rect.center() + rotation * (*p - rect.center());
+
+        if ui.is_rect_visible(rect) {
+            // button colors
+            let fill = if response.hovered() {
+                egui::Color32::from_rgb(64, 0, 120)
+            } else {
+                egui::Color32::TRANSPARENT
+            };
+            let fg = if response.hovered() {
+                egui::Color32::WHITE
+            } else {
+                egui::Color32::from_gray(170)
+            };
+
+            ui.painter().rect_filled(
+                rect, 
+                egui::CornerRadius::same(height as u8 / 2), 
+                fill
+            );
+
+            let icon_rect = egui::Rect::from_center_size(
+                egui::pos2(rect.left() + 20.0, rect.center().y),
+                egui::Vec2::splat(22.0),
+            );
+            egui::Image::new(include_image!("../../../res/icons/back_button.svg"))
+                .tint(fg)
+                .paint_at(ui, icon_rect);
+
+            ui.painter().text(
+                egui::pos2(rect.left() + 48.0, rect.center().y),
+                egui::Align2::LEFT_CENTER,
+                "Back to Collection",
+                egui::FontId::proportional(10.0),
+                fg,
+            );
         }
-        ui.painter().add(egui::Shape::convex_polygon(
-            points,
-            visuals.fg_stroke.color,
-            egui::Stroke::NONE,
-        ));
-    });
 
-    if ui
-        .add(egui::Label::new("Tags").sense(egui::Sense::click()))
-        .clicked()
-    {
-        state.toggle(ui);
-    }
-});
+        if response.clicked() {
+            self.back_to_collection = true;
+        }
 
-state.show_body_unindented(ui, |ui| {
-    ui.horizontal(|ui| {
-        ui.add_space(2.0);
-        ui.vertical(|ui| self.show_tags(ui));
-    });
-});
+        if Navigation::nav_button(
+            ui, 
+            "Dashboard", 
+            egui::include_image!("../../../res/icons/edit.svg"), 
+            self.dashboard, 
+            32.0
+        ) {
+            self.dashboard = true;
+            self.settings = false;
+        }
 
-state.store(ui.ctx());
+        if Navigation::nav_button(
+            ui, 
+            "Settings", 
+            egui::include_image!("../../../res/icons/edit.svg"), 
+            self.settings, 
+            32.0
+        ) {
+            self.dashboard = false;
+            self.settings = true;
+        }
 
 
+
+        let id = ui.make_persistent_id("tags_header");
+        let mut state = CollapsingState::load_with_default_open(ui.ctx(), id, false);
+
+        ui.horizontal(|ui| {
+            state.show_toggle_button(ui, |ui, openness, response| {
+                let visuals = ui.style().interact(response);
+                let rect = response.rect;
+                let rect = egui::Rect::from_center_size(
+                    rect.center(),
+                    egui::vec2(rect.width(), rect.height()) * 0.75,
+                );
+                let rect = rect.expand(visuals.expansion);
+                let mut points = vec![rect.left_top(), rect.right_top(), rect.center_bottom()];
+                let rotation = egui::emath::Rot2::from_angle(
+                    egui::remap(openness, 0.0..=1.0, -std::f32::consts::TAU / 4.0..=0.0),
+                );
+                for p in &mut points {
+                    *p = rect.center() + rotation * (*p - rect.center());
+                }
+                ui.painter().add(egui::Shape::convex_polygon(
+                    points,
+                    visuals.fg_stroke.color,
+                    egui::Stroke::NONE,
+                ));
+            });
+
+            if ui
+                .add(egui::Label::new("Tags").sense(egui::Sense::click()))
+                .clicked()
+            {
+                state.toggle(ui);
+            }
+        });
+
+        state.show_body_unindented(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.add_space(2.0);
+                ui.vertical(|ui| self.show_tags(ui));
+            });
+        });
+
+        state.store(ui.ctx());
 
         return Vec::new();
     }

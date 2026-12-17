@@ -46,11 +46,14 @@ impl UI {
         };
     }
 
-
     pub fn ui(&mut self, ui: &mut egui::Ui) -> Vec<panels::UiCommand> {
         if !self.activate_theme {
             self.theme.apply(ui.ctx());
             self.activate_theme = true;
+        }
+
+        if self.dashboard.consume_back_to_collection() {
+            self.state = ActivePanelState::LAUNCH_PAGE_PANEL;
         }
 
         match self.state {

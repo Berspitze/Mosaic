@@ -31,7 +31,7 @@ impl Collection {
         let db_path = mosaic_dir.join("mosaic.db");
         let db = Connection::open(&db_path)?;
 
-        let mut collection = Self {
+        let collection = Self {
             path, 
             description: String::new(),
             entries: Vec::new(),
@@ -40,11 +40,15 @@ impl Collection {
             db,
         };
         
-        if !db_path.exists() { collection.initialize()?; }
-        collection.register_entries()?;
-        collection.load_entries()?;
-
         return Ok(collection);
+    }
+
+    pub fn initialize(&mut self) -> anyhow::Result<()> {
+        if !self.db_path.exists() { self.init_db()?; }
+        self.register_entries()?;
+        self.load_entries()?;
+
+        return Ok(());
     }
 
     pub fn inc_entry_views(&mut self, entry_id: i64) -> anyhow::Result<()> {
@@ -124,7 +128,7 @@ impl Collection {
         return Ok(());
     }
 
-    fn initialize(&mut self) -> rusqlite::Result<()> {
+    fn init_db(&mut self) -> rusqlite::Result<()> {
         dbg!("initializing new db");
 
         self.db.execute_batch(schema::FOREIGN_KEYS)?;

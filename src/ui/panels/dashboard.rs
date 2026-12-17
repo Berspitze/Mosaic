@@ -86,12 +86,19 @@ impl Dashboard {
             self.search_bar.tags.push(tag.to_string());
         };
     }
+
+    pub fn consume_back_to_collection(&mut self) -> bool {
+        if self.navigation.back_to_collection {
+            self.navigation.back_to_collection = false;
+            return true;
+        }
+
+        return false;
+    }
 }
 
 impl Screen for Dashboard {
     fn ui(&mut self, ui: &mut egui::Ui) -> Vec<super::UiCommand> {
-        let path = Path::new("test");
-
         let padding = ui.style().spacing.item_spacing;
         let size: Vec2 = Vec2::new(
             ui.available_size().x + padding.x * 2.0, 

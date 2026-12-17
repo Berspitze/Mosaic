@@ -2,11 +2,12 @@ use std::{path::PathBuf, sync::Arc, time::Duration};
 
 use chrono::NaiveDate;
 use egui::{Align, Layout, Vec2};
-use elegance::{Accent, TagInput};
+use elegance::{Accent, Button, ButtonSize, Drawer, DrawerSide, TagInput, TextInput};
 
 use crate::{database::entry::{Entry, EntryMetadata, EntryType}, ui::{panels::{Screen, widgets::EditableLabel}, theme::Theme}};
 
 // for editing information
+#[derive(Debug)]
 struct InformationDraft {
     file_name: String,
     creator: String,
@@ -63,6 +64,15 @@ impl Information {
         self.source_label = entry.source.clone();
     }
 
+    pub fn consume_information_draft(&mut self) -> Option<InformationDraft> {
+        if !self.edit_requested {
+            return None;
+        }
+
+        self.edit_requested = false;
+        return self.draft.take();
+    }
+
     pub fn consume_selected_flag(&mut self) -> Option<&str> {
         if self.selected_tag != -1 {
             let s = self.selected_tag as usize;
@@ -112,73 +122,139 @@ impl Information {
             return;
         };
 
-        let mut save = false;
-        let mut cancel = false;
-
-        elegance::Drawer::new("edit_information", &mut true)
-            .side(elegance::DrawerSide::Left)
-            .width(420.0)
-            .title("Edit information")
-            .close_on_escape(cancel)
+        let mut form_cancel = false;
+        Drawer::new("ref_drawer_form", &mut true)
+            .side(DrawerSide::Left)
+            .width(440.0)
+            .title("Edit Information")
+            .subtitle("Changes apply after save")
             .show(ctx, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| {
-                    ui.label("General");
+                let footer_h = 56.0;
+                let body_h = (ui.available_height() - footer_h).max(0.0);
+                ui.allocate_ui_with_layout(
+                    egui::vec2(ui.available_width(), body_h),
+                    egui::Layout::top_down(egui::Align::Min),
+                    |ui| {
+                        egui::ScrollArea::vertical().show(ui, |ui| {
+                            ui.add(
+                                TextInput::new(&mut draft.file_name)
+                                    .label("File name")
+                                    .id_salt("drawer_file_name"),
+                            );
+                            ui.add(
+                                TextInput::new(&mut draft.creator)
+                                    .label("Creator")
+                                    .id_salt("drawer_creator"),
+                            );
+                            ui.add(
+                                TextInput::new(&mut draft.source)
+                                    .label("Source")
+                                    .id_salt("drawer_source"),
+                            );
+                            ui.add_space(10.0);
 
-                    ui.add(
-                        egui::TextEdit::singleline(&mut draft.file_name)
-                            .hint_text("Filename"),
-                    );
-
-                    ui.add(
-                        egui::TextEdit::singleline(&mut draft.creator)
-                            .hint_text("Creator"),
-                    );
-
-                    ui.add(
-                        egui::TextEdit::singleline(&mut draft.source)
-                            .hint_text("Source URL"),
-                    );
-
-                    ui.separator();
-
-                    ui.allocate_ui(egui::vec2(360.0, 0.0), |ui| {
-                        TagInput::new("r_ti_skills", &mut draft.tags)
-                            .label("Tags")
-                            .placeholder("Add a tag...")
-                            .accent(Accent::Purple)
-                            .show(ui);
-                    });
-                });
-
+                            ui.allocate_ui(egui::vec2(360.0, 0.0), |ui| {
+                                TagInput::new("r_ti_skills", &mut draft.tags)
+                                    .label("Tags")
+                                    .placeholder("Add a tag...")
+                                    .accent(Accent::Purple)
+                                    .show(ui);
+                            });
+                        });
+                    },
+                );
                 ui.separator();
-
-                ui.with_layout(egui::Layout::bottom_up(egui::Align::Center), |ui| {
-
-                    ui.horizontal(|ui| {
-                        if ui.button("Cancel").clicked() {
-                            cancel = true;
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui
+                            .add(Button::new("Save Changes").outline().size(ButtonSize::Small))
+                            .clicked()
+                        {
+                            self.edit_requested = true;
                         }
 
-                        ui.with_layout(
-                            egui::Layout::right_to_left(egui::Align::Center),
-                            |ui| {
-                                if ui.button("Save").clicked() {
-                                    save = true;
-                                }
-                            },
-                        );
+                        if ui
+                            .add(Button::new("Cancel").outline().size(ButtonSize::Small))
+                            .clicked()
+                        {
+                            form_cancel = true;
+                        }
                     });
                 });
-
             });
 
-        if save {
-            self.edit_requested = true;
-        }
-
-        if cancel {
+        if form_cancel {
             self.draft = None;
         }
+
+        // let mut save = false;
+        // let mut cancel = false;
+        //
+        // elegance::Drawer::new("edit_information", &mut true)
+        //     .side(elegance::DrawerSide::Left)
+        //     .width(420.0)
+        //     .title("Edit information")
+        //     .close_on_escape(cancel)
+        //     .show(ctx, |ui| {
+        //         egui::ScrollArea::vertical().show(ui, |ui| {
+        //             ui.label("General");
+        //
+        //             ui.add(
+        //                 egui::TextEdit::singleline(&mut draft.file_name)
+        //                     .hint_text("Filename"),
+        //             );
+        //
+        //             ui.add(
+        //                 egui::TextEdit::singleline(&mut draft.creator)
+        //                     .hint_text("Creator"),
+        //             );
+        //
+        //             ui.add(
+        //                 egui::TextEdit::singleline(&mut draft.source)
+        //                     .hint_text("Source URL"),
+        //             );
+        //
+        //             ui.separator();
+        //
+        //             ui.allocate_ui(egui::vec2(360.0, 0.0), |ui| {
+        //                 TagInput::new("r_ti_skills", &mut draft.tags)
+        //                     .label("Tags")
+        //                     .placeholder("Add a tag...")
+        //                     .accent(Accent::Purple)
+        //                     .show(ui);
+        //             });
+        //         });
+        //
+        //         ui.separator();
+        //
+        //         ui.with_layout(egui::Layout::bottom_up(egui::Align::Center), |ui| {
+        //
+        //             ui.horizontal(|ui| {
+        //                 if ui.button("Cancel").clicked() {
+        //                     cancel = true;
+        //                 }
+        //
+        //                 ui.with_layout(
+        //                     egui::Layout::right_to_left(egui::Align::Center),
+        //                     |ui| {
+        //                         if ui.button("Save").clicked() {
+        //                             save = true;
+        //                         }
+        //                     },
+        //                 );
+        //             });
+        //         });
+        //
+        //     });
+        //
+        // if save {
+        //     self.edit_requested = true;
+        // }
+        //
+        // if cancel {
+        //     self.draft = None;
+        // }
     }
 }
 

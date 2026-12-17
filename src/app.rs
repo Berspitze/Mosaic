@@ -4,15 +4,24 @@ use crate::{database::collection::Collection, ui::{self, UI}};
 
 pub struct Application {
     gui: UI,
+
+    collections: Vec<Collection>,
 }
 
 impl Application {
     pub fn new(cc: &egui::Context, width: f32, height: f32) -> Self {
-        let collection = Collection::open(Path::new("/Users/bearn/Documents/.vid/")).unwrap();
-
-        return Self {
+        let app =  Self {
             gui: UI::new(cc, width, height),
+            collections: Vec::new(),
         };
+
+
+
+        return app;
+    }
+
+    fn update_navigation(&mut self) {
+
     }
 }
 
