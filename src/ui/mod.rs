@@ -8,18 +8,10 @@ use crate::ui::panels::launch_page::LaunchPagePanel;
 mod theme;
 mod panels;
 
-#[allow(non_camel_case_types)]
-pub enum ActivePanelState {
-    LAUNCH_PAGE_PANEL,
-    DASHBOARD_PANEL,
-}
-
 pub struct UI {
     pub theme: Arc<Theme>,
-    pub state: ActivePanelState,
 
     // panels
-    launch_page_panel: LaunchPagePanel,
     dashboard: Dashboard,
 
     activate_theme: bool,
@@ -33,9 +25,6 @@ impl UI {
         let theme = Arc::new(Theme::dark());
 
         return Self {
-            state: ActivePanelState::DASHBOARD_PANEL,
-
-            launch_page_panel: LaunchPagePanel::new(theme.clone()),
             dashboard: Dashboard::new(cc, width, height, theme.clone()),
             theme: theme,
 

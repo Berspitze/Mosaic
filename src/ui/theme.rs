@@ -112,3 +112,222 @@ impl Theme {
     }
 }
 
+
+/*
+
+
+use egui::{
+    Color32, Context, FontData, FontDefinitions, FontFamily,
+    FontId, Margin, Stroke, TextStyle, Vec2,
+};
+use std::collections::BTreeMap;
+
+// --------------------------------------------------
+// Theme
+// --------------------------------------------------
+
+#[derive(Clone, Debug)]
+pub struct Theme {
+    pub colors: Colors,
+    pub typography: Typography,
+    pub spacing: Spacing,
+    pub shapes: Shapes,
+}
+
+#[derive(Clone, Debug)]
+pub struct Colors {
+    // Backgrounds
+    pub background: Color32,
+    pub surface: Color32,
+    pub surface_raised: Color32,
+    pub input: Color32,
+
+    // Text
+    pub text: Color32,
+    pub text_secondary: Color32,
+    pub text_muted: Color32,
+
+    // Accent
+    pub accent: Color32,
+    pub accent_hover: Color32,
+    pub accent_active: Color32,
+
+    // Borders and states
+    pub border: Color32,
+    pub border_subtle: Color32,
+    pub selection: Color32,
+    pub error: Color32,
+    pub warning: Color32,
+    pub success: Color32,
+}
+
+#[derive(Clone, Debug)]
+pub struct Typography {
+    pub small: f32,
+    pub body: f32,
+    pub button: f32,
+    pub subtitle: f32,
+    pub heading: f32,
+    pub display: f32,
+}
+
+#[derive(Clone, Debug)]
+pub struct Spacing {
+    pub xs: f32,
+    pub sm: f32,
+    pub md: f32,
+    pub lg: f32,
+    pub xl: f32,
+    pub xxl: f32,
+
+    pub item: Vec2,
+    pub button_padding: Vec2,
+    pub window_padding: f32,
+}
+
+#[derive(Clone, Debug)]
+pub struct Shapes {
+    pub small_radius: u8,
+    pub medium_radius: u8,
+    pub large_radius: u8,
+    pub border_width: f32,
+}
+
+// --------------------------------------------------
+// Default theme
+// --------------------------------------------------
+
+impl Default for Theme {
+    fn default() -> Self {
+        Self {
+            colors: Colors {
+                background: Color32::from_rgb(26, 26, 26),
+                surface: Color32::from_rgb(31, 31, 31),
+                surface_raised: Color32::from_rgb(38, 38, 38),
+                input: Color32::from_rgb(35, 35, 35),
+
+                text: Color32::from_rgb(205, 205, 205),
+                text_secondary: Color32::from_rgb(145, 145, 145),
+                text_muted: Color32::from_rgb(100, 100, 100),
+
+                accent: Color32::from_rgb(218, 99, 55),
+                accent_hover: Color32::from_rgb(235, 117, 70),
+                accent_active: Color32::from_rgb(185, 78, 42),
+
+                border: Color32::from_rgb(65, 65, 65),
+                border_subtle: Color32::from_rgb(48, 48, 48),
+                selection: Color32::from_rgb(95, 55, 40),
+
+                error: Color32::from_rgb(220, 85, 85),
+                warning: Color32::from_rgb(225, 165, 75),
+                success: Color32::from_rgb(100, 175, 125),
+            },
+
+            typography: Typography {
+                small: 11.0,
+                body: 15.0,
+                button: 14.0,
+                subtitle: 18.0,
+                heading: 26.0,
+                display: 36.0,
+            },
+
+            spacing: Spacing {
+                xs: 4.0,
+                sm: 8.0,
+                md: 12.0,
+                lg: 16.0,
+                xl: 24.0,
+                xxl: 32.0,
+
+                item: Vec2::new(8.0, 8.0),
+                button_padding: Vec2::new(12.0, 7.0),
+                window_padding: 16.0,
+            },
+
+            shapes: Shapes {
+                small_radius: 3,
+                medium_radius: 5,
+                large_radius: 8,
+                border_width: 1.0,
+            },
+        }
+    }
+}
+
+// --------------------------------------------------
+// Apply theme to egui
+// --------------------------------------------------
+
+impl Theme {
+    pub fn apply(&self, ctx: &Context) {
+        let c = &self.colors;
+
+        let mut style = (*ctx.style()).clone();
+
+        // Typography
+        style.text_styles = BTreeMap::from([
+            (
+                TextStyle::Small,
+                FontId::proportional(self.typography.small),
+            ),
+            (
+                TextStyle::Body,
+                FontId::proportional(self.typography.body),
+            ),
+            (
+                TextStyle::Button,
+                FontId::proportional(self.typography.button),
+            ),
+            (
+                TextStyle::Heading,
+                FontId::proportional(self.typography.heading),
+            ),
+            (
+                TextStyle::Monospace,
+                FontId::monospace(self.typography.body),
+            ),
+            (
+                TextStyle::Name("Subtitle".into()),
+                FontId::proportional(self.typography.subtitle),
+            ),
+            (
+                TextStyle::Name("Display".into()),
+                FontId::proportional(self.typography.display),
+            ),
+        ]);
+
+        // Spacing
+        style.spacing.item_spacing = self.spacing.item;
+        style.spacing.button_padding = self.spacing.button_padding;
+        style.spacing.window_margin =
+            Margin::same(self.spacing.window_padding as i8);
+
+        // Visuals
+        let mut visuals = egui::Visuals::dark();
+
+        visuals.dark_mode = true;
+        visuals.override_text_color = Some(c.text);
+        visuals.weak_text_color = Some(c.text_secondary);
+
+        visuals.panel_fill = c.background;
+        visuals.window_fill = c.surface;
+        visuals.extreme_bg_color = c.input;
+        visuals.faint_bg_color = c.surface_raised;
+        visuals.hyperlink_color = c.accent;
+
+        visuals.window_corner_radius =
+            egui::CornerRadius::same(self.shapes.medium_radius);
+
+        visuals.window_stroke =
+            Stroke::new(self.shapes.border_width, c.border);
+
+        visuals.selection.bg_fill = c.selection;
+        visuals.selection.stroke = Stroke::new(1.0, c.accent);
+
+        style.visuals = visuals;
+
+        ctx.set_style(style);
+    }
+}
+*/
