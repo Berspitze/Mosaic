@@ -3,6 +3,7 @@ use egui::Color32;
 pub mod app;
 pub mod ui;
 pub mod database;
+pub mod media;
 
 fn main() -> eframe::Result {
     let width = 1000.0;
