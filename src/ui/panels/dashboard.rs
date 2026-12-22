@@ -12,30 +12,30 @@ pub enum DashboardState {
 
 /// Entry into the app's collection
 /// handles visualizing all details and obtain interactive information
-///
 pub struct Dashboard {
+    theme: Arc<Theme>,
+
     navigation: Navigation,
-    search_bar: search::Header,
+    // search_bar: search::Header,
     preview: Preview,
     page_selector: PageSelector,
     information: Information,
     
-    theme: Arc<Theme>,
     width: f32,
     height: f32,
 }
 
 impl Dashboard {
-    pub fn new(cc: &egui::Context, width: f32, height: f32, theme: Arc<Theme>) -> Self {
+    pub fn new(ctx: &egui::Context, width: f32, height: f32, theme: Arc<Theme>) -> Self {
         let mut dashboard = Self {
-            navigation: Navigation::new(theme.clone()),
-            search_bar: search::Header::new(theme.clone()),
-            preview: Preview::new(),
+            navigation: Navigation::new(theme.clone(), ctx),
+            // search_bar: search::Header::new(),
+            preview: Preview::new(theme.clone()),
             page_selector: PageSelector::new(theme.clone()),
             information: Information::new(theme.clone()),
-            theme,
             width,
             height,
+            theme,
         };
 
         let images = vec![
@@ -69,7 +69,7 @@ impl Dashboard {
                 image_buffer.as_flat_samples().as_slice(),
             );
 
-            textures.push(cc.load_texture(
+            textures.push(ctx.load_texture(
                 "pinterest_image",
                 color_image,
                 egui::TextureOptions::LINEAR,
@@ -83,44 +83,46 @@ impl Dashboard {
 
     fn update_information(&mut self) {
         if let Some(tag) = self.information.consume_selected_flag() {
-            self.search_bar.tags.push(tag.to_string());
+            // self.search_bar.tags.push(tag.to_string());
         };
     }
-
-    pub fn consume_back_to_collection(&mut self) -> bool {
-        if self.navigation.back_to_collection {
-            self.navigation.back_to_collection = false;
-            return true;
-        }
-
-        return false;
-    }
+//
+//     pub fn consume_back_to_collection(&mut self) -> bool {
+//         if self.navigation.back_to_collection {
+//             self.navigation.back_to_collection = false;
+//             return true;
+//         }
+//
+//         return false;
+//     }
 }
 
 impl Screen for Dashboard {
-    fn ui(&mut self, ui: &mut egui::Ui) -> Vec<super::UiCommand> {
+    fn ui(&mut self, ui: &mut egui::Ui) {
         let padding = ui.style().spacing.item_spacing;
         let size: Vec2 = Vec2::new(
             ui.available_size().x + padding.x * 2.0, 
             ui.available_size().y + padding.y * 2.0
         );
 
+        // nav bar
         ui.painter().rect_filled(
             egui::Rect::from_min_max(
                 egui::pos2(0.0, 0.0),
                 Pos2{ x: size.x * 0.12 + 10.0, y: size.y },
             ),
             0.0,
-            self.theme.sidebar
+            self.theme.colors.background
         );
 
+        // inspector
         ui.painter().rect_filled(
             egui::Rect::from_min_max(
                 egui::pos2(size.x * 0.827, 0.0),
                 Pos2{ x: size.x, y: size.y },
             ),
             0.0,
-            self.theme.information
+            self.theme.colors.background
         );
 
         StripBuilder::new(ui)
@@ -141,7 +143,7 @@ impl Screen for Dashboard {
                                 egui::Frame::new()
                                     .inner_margin(egui::Margin::symmetric(4, 0))
                                     .show(ui, |ui| {
-                                        self.search_bar.ui(ui);
+                                        // self.search_bar.ui(ui);
                                     });
 
                             });
@@ -159,7 +161,5 @@ impl Screen for Dashboard {
             });
 
         self.update_information();
-
-        return Vec::new();
     }
 }

@@ -259,7 +259,7 @@ impl Information {
 }
 
 impl Screen for Information {
-    fn ui(&mut self, ui: &mut egui::Ui) -> Vec<super::UiCommand> {
+    fn ui(&mut self, ui: &mut egui::Ui) {
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 14.0;
 
@@ -385,7 +385,5 @@ impl Screen for Information {
                 });
             });
         });
-
-        return Vec::new();
     }
 }

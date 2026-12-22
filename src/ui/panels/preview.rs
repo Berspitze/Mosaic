@@ -1,26 +1,24 @@
-use crate::ui::panels::Screen;
+use std::sync::Arc;
+
+use crate::ui::{panels::Screen, theme::Theme};
 
 pub struct Preview {
+    theme: Arc<Theme>,
     textures: Vec<egui::TextureHandle>,
     selected: Option<usize>,
     pub columns: usize,
     pub gap: f32,
 }
 
-impl Default for Preview {
-    fn default() -> Self {
-        Self {
+impl Preview {
+    pub fn new(theme: Arc<Theme>) -> Self {
+        return Self {
+            theme,
             textures: Vec::new(),
             selected: None,
             columns: 4,
             gap: 8.0,
-        }
-    }
-}
-
-impl Preview {
-    pub fn new() -> Self {
-        Self::default()
+        };
     }
 
     /// Replaces all textures.
@@ -49,7 +47,7 @@ impl Preview {
 }
 
 impl Screen for Preview {
-    fn ui(&mut self, ui: &mut egui::Ui) -> Vec<super::UiCommand> {
+    fn ui(&mut self, ui: &mut egui::Ui) {
         let gap = self.gap;
         let cols = self.columns.max(1);
 
@@ -106,7 +104,5 @@ impl Screen for Preview {
                 }
             }
         });
-
-        return Vec::new();
     }
 }

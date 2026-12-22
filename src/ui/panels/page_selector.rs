@@ -99,7 +99,7 @@ impl PageSelector {
 }
 
 impl Screen for PageSelector {
-    fn ui(&mut self, ui: &mut egui::Ui) -> Vec<super::UiCommand> {
+    fn ui(&mut self, ui: &mut egui::Ui) {
         // let spacing = ui.spacing();
         // let item_spacing = spacing.item_spacing;
         // let button_padding = spacing.button_padding;
@@ -173,7 +173,5 @@ impl Screen for PageSelector {
                 }
             });
         });
-
-        return Vec::new();
     }
 }

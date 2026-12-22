@@ -49,5 +49,5 @@ pub enum UiCommand {
 }
 
 pub trait Screen {
-    fn ui(&mut self, ui: &mut egui::Ui) -> Vec<UiCommand>;
+    fn ui(&mut self, ui: &mut egui::Ui);
 }
