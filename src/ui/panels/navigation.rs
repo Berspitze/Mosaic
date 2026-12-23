@@ -8,14 +8,8 @@ use elegance::{Accent, Button, glyphs};
 
 use crate::{database::entry::Entry, media::{self, icons::IconCache}, ui::{panels::{Screen, widgets::Icon}, theme::Theme}};
 
-struct TagInfo {
-    pub name: String,
-    pub count: u32
-}
-
-
 #[allow(non_camel_case_types)]
-#[derive(PartialEq, Eq)]
+#[derive(PartialEq, Eq, Copy, Clone)]
 pub enum NavState {
     ALL_MEDIA,
     RECENTLY_ADDED,
@@ -40,6 +34,8 @@ pub struct Navigation {
     origin: Vec<(String, usize)>,
     selected_origin: BTreeSet<usize>,
 
+    tags_updated: bool,
+    state_updated: bool,
     pub state: NavState,
     pub open_diff_collection: Option<PathBuf>,
     pub colapse: bool,
@@ -72,10 +68,48 @@ impl Navigation {
             ],
             selected_origin: BTreeSet::new(),
 
+            tags_updated: false,
+            state_updated: false,
             state: NavState::ALL_MEDIA,
             open_diff_collection: None,
             colapse: false,
         };
+    }
+
+    /// returns new state
+    pub fn consume_state(&mut self) -> Option<NavState> {
+        if !self.state_updated {
+            return None;
+        }
+        self.state_updated = false;
+
+        return Some(self.state);
+    }
+
+
+    /// returns new tags
+    pub fn consume_tags(&mut self) -> Option<Vec<String>> {
+        let mut tags = Vec::new();
+
+        if !self.tags_updated {
+            return None;
+        }
+        self.tags_updated = false;
+        
+        for &i in &self.selected_tags {
+            tags.push(self.tags[i].0.clone());
+        }
+
+        for &i in &self.selected_creators {
+            tags.push(self.creators[i].0.clone());
+        }
+
+
+        for &i in &self.selected_origin {
+            tags.push(self.origin[i].0.clone());
+        }
+
+        return Some(tags);
     }
 
     /// @param items holds name and count in abs left and abs left resepctively 
@@ -251,9 +285,12 @@ impl Navigation {
             return;
         }
 
+        // colors
         let strong = ui.visuals().strong_text_color();
         let weak = ui.visuals().weak_text_color();
         let hover_fill = ui.visuals().widgets.hovered.bg_fill;
+        let logo_fg = self.theme.colors.selection;
+        let logo_bg = self.theme.colors.selection.gamma_multiply(0.3);
 
         // Mosaic logo, pinned left
         let logo = egui::Rect::from_min_size(
@@ -263,11 +300,11 @@ impl Navigation {
         ui.painter().rect_filled(
             logo,
             CornerRadius::same((logo_size * 0.29).round() as u8),
-            Color32::from_rgb(70, 62, 153),
+            logo_bg,
         );
         self.icons
             .image(ui.ctx(), media::icons::Icons::DASHBOARD, logo_icon_size)
-            .tint(Color32::WHITE)
+            .tint(logo_fg)
             .paint_at(
                 ui,
                 egui::Rect::from_center_size(logo.center(), vec2(logo_icon_size, logo_icon_size)),
@@ -398,7 +435,7 @@ impl Navigation {
 
     // helpers for positioning
 
-    fn left_inset(width: f32) -> f32 {
+    fn left_inset(_width: f32) -> f32 {
         // (width * 0.005).clamp(0.5, 4.0).round()
         6.0
     }
@@ -437,19 +474,19 @@ impl Screen for Navigation {
                             |ui| {
                                 if self.nav_label(ui, "All Media", media::icons::Icons::IMAGES, nav_item_height, self.state == NavState::ALL_MEDIA) { 
                                     self.state = NavState::ALL_MEDIA;
-                                    println!("all media"); 
+                                    self.state_updated = true;
                                 }
-                                if self.nav_label(ui, "Recently Added", media::icons::Icons::IMAGES, nav_item_height, self.state == NavState::RECENTLY_ADDED) { 
+                                if self.nav_label(ui, "Recently Added", media::icons::Icons::CLOCK, nav_item_height, self.state == NavState::RECENTLY_ADDED) { 
                                     self.state = NavState::RECENTLY_ADDED;
-                                    println!("all media"); 
+                                    self.state_updated = true;
                                 }
-                                if self.nav_label(ui, "Recently Viewed", media::icons::Icons::IMAGES, nav_item_height, self.state == NavState::RECENTLY_VIEWED) { 
+                                if self.nav_label(ui, "Recently Viewed", media::icons::Icons::HISTORY, nav_item_height, self.state == NavState::RECENTLY_VIEWED) { 
                                     self.state = NavState::RECENTLY_VIEWED;
-                                    println!("all media"); 
+                                    self.state_updated = true;
                                 }
-                                if self.nav_label(ui, "Favorites", media::icons::Icons::IMAGES, nav_item_height, self.state == NavState::FAVORITES) { 
+                                if self.nav_label(ui, "Favorites", media::icons::Icons::HEART, nav_item_height, self.state == NavState::FAVORITES) { 
                                     self.state = NavState::FAVORITES;
-                                    println!("all media"); 
+                                    self.state_updated = true;
                                 }
                             });
 
@@ -458,32 +495,47 @@ impl Screen for Navigation {
                         ui.add_space(6.0);
 
                         Self::section(ui, self.theme.clone(), "Explore", true, |ui| { 
-                            self.selected_tags = self.explore_group(
+                            let original = self.selected_tags.clone();
+                            let updated = self.explore_group(
                                 ui, 
-                                media::icons::Icons::STATISTICS, 
+                                media::icons::Icons::TAGS, 
                                 "Tags", 
                                 self.tags.clone(), 
                                 self.selected_tags.clone(), 
                                 nav_item_height
                             );
+                            if original != updated {
+                                self.tags_updated = true;
+                                self.selected_tags = updated;
+                            }
 
-                            self.selected_creators = self.explore_group(
+                            let original = self.selected_creators.clone(); 
+                            let updated = self.explore_group(
                                 ui, 
-                                media::icons::Icons::STATISTICS, 
+                                media::icons::Icons::CATEGORIES, 
                                 "Creators", 
                                 self.creators.clone(), 
                                 self.selected_creators.clone(), 
                                 nav_item_height
                             );
+                            if original != updated {
+                                self.tags_updated = true;
+                                self.selected_creators = updated;
+                            }
 
-                            self.selected_origin = self.explore_group(
+                            let original = self.selected_origin.clone();
+                            let updated = self.explore_group(
                                 ui, 
-                                media::icons::Icons::STATISTICS, 
+                                media::icons::Icons::ORIGIN, 
                                 "Origin", 
                                 self.origin.clone(), 
                                 self.selected_origin.clone(), 
                                 nav_item_height
                             );
+                            if original != updated {
+                                self.tags_updated = true;
+                                self.selected_origin = updated;
+                            }
                         });
 
                         ui.add_space(6.0);
@@ -491,32 +543,35 @@ impl Screen for Navigation {
                         ui.add_space(6.0);
 
                         Self::section(ui, self.theme.clone(), "Collections", true, |ui| { 
-                            if self.nav_label(ui, "Manage Collections", media::icons::Icons::IMAGES, nav_item_height, self.state == NavState::MANAGE_COLLECTIONS) { 
+                            if self.nav_label(ui, "Manage Collections", media::icons::Icons::COLLECTIONS, nav_item_height, self.state == NavState::MANAGE_COLLECTIONS) { 
                                 self.state = NavState::MANAGE_COLLECTIONS;
-                                println!("all media"); 
+                                self.state_updated = true;
                             }
-                            if self.nav_label(ui, "Open Collection", media::icons::Icons::IMAGES, nav_item_height, self.state == NavState::OPEN_COLLECTION) { 
+                            if self.nav_label(ui, "Open Collection", media::icons::Icons::FOLDERPLUS, nav_item_height, self.state == NavState::OPEN_COLLECTION) { 
                                 self.state = NavState::OPEN_COLLECTION;
-                                println!("all media"); 
+                                self.state_updated = true;
                             }
                         });
 
 
                     });
-            
 
                 ui.allocate_ui_with_layout(
                     vec2(width, footer_height), 
                     Layout::bottom_up(Align::Min),
                     |ui| {
-                        if self.nav_label(ui, "Statistics", media::icons::Icons::IMAGES, 30.0, self.state == NavState::STATISTICS) { 
-                            self.state = NavState::STATISTICS;
-                            println!("all media"); 
-                        }
-                        if self.nav_label(ui, "Settings", media::icons::Icons::IMAGES, 30.0, self.state == NavState::SETTINGS) { 
+                        if self.nav_label(ui, "Settings", media::icons::Icons::SETTINGS, 30.0, self.state == NavState::SETTINGS) { 
                             self.state = NavState::SETTINGS;
-                            println!("all media"); 
+                            self.state_updated = true;
                         }
+                        if self.nav_label(ui, "Statistics", media::icons::Icons::STATISTICS, 30.0, self.state == NavState::STATISTICS) { 
+                            self.state = NavState::STATISTICS;
+                            self.state_updated = true;
+                        }
+
+                        ui.add_space(6.0);
+                        ui.separator();
+                        ui.add_space(6.0);
                     }
                 );
 

@@ -3,12 +3,8 @@ use std::{path::Path, sync::Arc};
 use egui::{Pos2, Rect, Vec2};
 use egui_extras::{Size, StripBuilder};
 
-use crate::{database::entry::Entry, ui::{panels::{Screen, information::Information, navigation::Navigation, page_selector::PageSelector, preview::Preview, search}, theme::Theme}};
+use crate::{database::entry::Entry, ui::{panels::{Screen, information::Information, navigation::Navigation, page_selector::PageSelector, preview::Preview, search::{self, Search}}, theme::Theme}};
 use super::{navigation, preview, information};
-
-pub enum DashboardState {
-    
-}
 
 /// Entry into the app's collection
 /// handles visualizing all details and obtain interactive information
@@ -16,11 +12,11 @@ pub struct Dashboard {
     theme: Arc<Theme>,
 
     navigation: Navigation,
-    // search_bar: search::Header,
+    search_bar: Search,
     preview: Preview,
     page_selector: PageSelector,
     information: Information,
-    
+
     width: f32,
     height: f32,
 }
@@ -29,7 +25,7 @@ impl Dashboard {
     pub fn new(ctx: &egui::Context, width: f32, height: f32, theme: Arc<Theme>) -> Self {
         let mut dashboard = Self {
             navigation: Navigation::new(theme.clone(), ctx),
-            // search_bar: search::Header::new(),
+            search_bar: Search::new(theme.clone()),
             preview: Preview::new(theme.clone()),
             page_selector: PageSelector::new(theme.clone()),
             information: Information::new(theme.clone()),
@@ -85,16 +81,16 @@ impl Dashboard {
         if let Some(tag) = self.information.consume_selected_flag() {
             // self.search_bar.tags.push(tag.to_string());
         };
+
+        if let Some(state) = self.navigation.consume_state() {
+            println!("state changed");
+        }
+
+        if let Some(mut tags) = self.navigation.consume_tags() {
+            println!("{:?}", tags);
+            self.search_bar.insert_tags(&mut tags);
+        }
     }
-//
-//     pub fn consume_back_to_collection(&mut self) -> bool {
-//         if self.navigation.back_to_collection {
-//             self.navigation.back_to_collection = false;
-//             return true;
-//         }
-//
-//         return false;
-//     }
 }
 
 impl Screen for Dashboard {
@@ -143,7 +139,7 @@ impl Screen for Dashboard {
                                 egui::Frame::new()
                                     .inner_margin(egui::Margin::symmetric(4, 0))
                                     .show(ui, |ui| {
-                                        // self.search_bar.ui(ui);
+                                        self.search_bar.ui(ui);
                                     });
 
                             });
