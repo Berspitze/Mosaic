@@ -1,5 +1,21 @@
 # Building
 ```bash
+git clone git@github.com:Berspitze/Mosaic.git
+cd Mosaic
+cargo run --release
+```
+
+
+
+
+
+
+
+
+
+
+# Testing
+```bash
 cargo build --profile profiling
 samply record ./target/profiling/my_app
 

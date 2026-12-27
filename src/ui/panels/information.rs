@@ -281,7 +281,8 @@ impl Screen for Information {
                     );
 
                     let response = ui.add(egui::Image::new(
-                        egui::include_image!("../../../res/icons/edit.svg"))
+                        // egui::include_image!("../../../res/icons/edit.svg"))
+                        egui::include_image!("../../../res/icons/default.svg"))
                         .fit_to_exact_size(egui::vec2(20.0, 20.0))
                         .sense(egui::Sense::click())
                     );
@@ -303,14 +304,14 @@ impl Screen for Information {
             // data
             Information::details_ui(
                 ui, 
-                egui::include_image!("../../../res/icons/video.svg"), 
+                egui::include_image!("../../../res/icons/default.svg"), 
                 &self.creator_label
             );
 
             ui.add_space(4.0);
             ui.horizontal(|ui| {
                 ui.add(egui::Image::new(
-                    egui::include_image!("../../../res/icons/video.svg"))
+                    egui::include_image!("../../../res/icons/default.svg"))
                     .fit_to_exact_size(egui::vec2(20.0, 20.0))
                 );
 
@@ -325,28 +326,28 @@ impl Screen for Information {
             ui.add_space(4.0);
             Information::details_ui(
                 ui, 
-                egui::include_image!("../../../res/icons/video.svg"), 
+                egui::include_image!("../../../res/icons/default.svg"), 
                 &self.entry_type.to_string()
             );
 
             ui.add_space(4.0);
             Information::details_ui(
                 ui, 
-                egui::include_image!("../../../res/icons/video.svg"), 
+                egui::include_image!("../../../res/icons/default.svg"), 
                 &self.date_added.to_string()
             );
 
             ui.add_space(4.0);
             Information::details_ui(
                 ui, 
-                egui::include_image!("../../../res/icons/video.svg"), 
+                egui::include_image!("../../../res/icons/default.svg"), 
                 &self.metadata.to_string()
             );
 
             ui.add_space(4.0);
             Information::details_ui(
                 ui, 
-                egui::include_image!("../../../res/icons/video.svg"), 
+                egui::include_image!("../../../res/icons/default.svg"), 
                 &self.total_views.to_string()
             );
 
