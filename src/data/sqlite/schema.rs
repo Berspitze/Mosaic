@@ -55,6 +55,7 @@ pub const CREATE_ENTRY_VIEW_STATS: &str = "
 CREATE TABLE IF NOT EXISTS entry_view_stats (
     entry_id    INTEGER PRIMARY KEY,
     total_views INTEGER NOT NULL DEFAULT 0,
+        CHECK (total_views >= 0)
 
     FOREIGN KEY (entry_id)
         REFERENCES entries(id)
