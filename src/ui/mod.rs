@@ -14,6 +14,13 @@ mod panels;
 #[allow(non_snake_case)]
 pub mod Widget;
 
+#[allow(non_camel_case_types)]
+pub enum AppViewState {
+    ALL_MEDIA,
+    COLLECTIONS,
+    SETTINGS,
+}
+
 pub struct UI {
     pub theme: Arc<Theme>,
     icon_cache: Rc<RefCell<IconCache>>,
@@ -21,6 +28,7 @@ pub struct UI {
 
     // panels
     dashboard: Dashboard,
+    state: AppViewState,
 
     width: f32,
     height: f32,
@@ -45,6 +53,7 @@ impl UI {
                 theme.clone(),
                 icon_cache.clone(),
             ),
+            state: AppViewState::COLLECTIONS,
 
             theme: theme,
             icon_cache: icon_cache,

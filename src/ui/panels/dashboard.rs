@@ -1,15 +1,19 @@
-use std::{path::Path, sync::Arc};
+use std::{cell::RefCell, path::{Path, PathBuf}, rc::Rc, sync::Arc, time::Duration};
 
-use egui::{Pos2, Rect, Vec2};
+use chrono::{Local, NaiveDate};
+use egui::{Pos2, Rect, Vec2, mutex::Mutex};
 use egui_extras::{Size, StripBuilder};
 
-use crate::{database::entry::Entry, ui::{panels::{Screen, information::Information, navigation::Navigation, page_selector::PageSelector, preview::Preview, search::{self, Search}}, theme::Theme}};
+use crate::{data::{collection::Collection, tag::TagCache}, media::{self, icons::IconCache}, ui::{panels::{Screen, information::Information, navigation::Navigation, page_selector::PageSelector, preview::Preview, search::{self, Search}}, theme::Theme}};
 use super::{navigation, preview, information};
 
 /// Entry into the app's collection
 /// handles visualizing all details and obtain interactive information
 pub struct Dashboard {
     theme: Arc<Theme>,
+    icon_cache: Rc<RefCell<IconCache>>,
+
+    active_collection: Option<Rc<RefCell<Collection>>>,
 
     navigation: Navigation,
     search_bar: Search,
@@ -22,17 +26,43 @@ pub struct Dashboard {
 }
 
 impl Dashboard {
-    pub fn new(ctx: &egui::Context, width: f32, height: f32, theme: Arc<Theme>) -> Self {
+    pub fn new(
+        ctx: &egui::Context, 
+        width: f32, 
+        height: f32, 
+        theme: Arc<Theme>,
+        icon_cache: Rc<RefCell<IconCache>>,
+    ) -> Self {
+        // let icon_cache = Rc::new(RefCell::new(Self::load_icons(ctx)));
+
         let mut dashboard = Self {
-            navigation: Navigation::new(theme.clone(), ctx),
+            navigation: Navigation::new(theme.clone(), icon_cache.clone()),
             search_bar: Search::new(theme.clone()),
             preview: Preview::new(theme.clone()),
             page_selector: PageSelector::new(theme.clone()),
-            information: Information::new(theme.clone()),
+            information: Information::new(theme.clone(), icon_cache.clone()),
             width,
             height,
             theme,
+            icon_cache,
+            active_collection: None,
         };
+
+        // let test_entry = Entry {
+        //     id: 0,
+        //     description: Some("Someone who knows his way around a knife".into()),
+        //     path: PathBuf::from("Marco Pierre White.png"),
+        //     creator: String::from("MarcoYT"),
+        //     source: String::from("https://youtube.com/"),
+        //     entry_type: EntryType::VIDEO,
+        //     date_added: NaiveDate::from_ymd_opt(2026, 11, 28).unwrap(),
+        //     metadata: EntryMetadata::Video { duration: Duration::from_secs(4523) },
+        //     total_views: 192,
+        //     tags: vec!["aesthetic".into(), "food".into(), "review".into()],
+        //     views_today: 3,
+        //     view_history: vec![(Local::now().date_naive(), 10)],
+        //     texture_handle: None,
+        // };
 
         let images = vec![
             "./res/test/pinterest_e1_AfqPShw6Vye5R07nHwN5QKW_7Xz5xaZ51aYxvzO7RlUm4hC7ksol6A.jpg",
@@ -78,10 +108,10 @@ impl Dashboard {
     }
 
     fn update_information(&mut self) {
-        if let Some(tag) = self.information.consume_selected_flag() {
-            // self.search_bar.tags.push(tag.to_string());
-        };
-
+        // if let Some(tag) = self.information.consume_selected_flag() {
+        //     // self.search_bar.tags.push(tag.to_string());
+        // };
+        //
         if let Some(state) = self.navigation.consume_state() {
             println!("state changed");
         }

@@ -1,12 +1,11 @@
-use std::{collections::{BTreeMap, BTreeSet}, default, path::PathBuf, sync::Arc};
+use std::{cell::RefCell, collections::{BTreeMap, BTreeSet}, default, path::PathBuf, rc::Rc, sync::Arc};
 
 use eframe::egui::{
     vec2, Align2, FontId, Frame, Margin, Response, Sense,
 };
 use egui::{Align, Color32, CornerRadius, CursorIcon, Layout, RichText, Stroke, StrokeKind, TextFormat, collapsing_header::CollapsingState, include_image, pos2, text::LayoutJob, text_selection::visuals};
-use elegance::{Accent, Button, glyphs};
 
-use crate::{database::entry::Entry, media::{self, icons::IconCache}, ui::{panels::{Screen, widgets::Icon}, theme::Theme}};
+use crate::{media::{self, icons::IconCache}, ui::{Widget, panels::{Screen, widgets::Icon}, theme::Theme}};
 
 #[allow(non_camel_case_types)]
 #[derive(PartialEq, Eq, Copy, Clone)]
@@ -23,7 +22,7 @@ pub enum NavState {
 
 pub struct Navigation {
     theme: Arc<Theme>,
-    icons: IconCache,
+    icon_cache: Rc<RefCell<IconCache>>,
 
     tags: Vec<(String, usize)>,
     selected_tags: BTreeSet<usize>,
@@ -42,12 +41,13 @@ pub struct Navigation {
 }
 
 impl Navigation {
-    pub fn new(theme: Arc<Theme>, ctx: &egui::Context) -> Self {
-        let icons = Self::load_icons(ctx);
-
+    pub fn new(
+        theme: Arc<Theme>, 
+        icon_cache: Rc<RefCell<IconCache>>,
+    ) -> Self {
         return Self {
             theme,
-            icons,
+            icon_cache,
 
             tags: vec![
                 ("Photography".to_string(), 128),
@@ -197,7 +197,7 @@ impl Navigation {
     fn explore_group(
         &mut self,
         ui: &mut egui::Ui,
-        icon: media::icons::Icons,
+        icon: media::icons::IconList,
         title: &str,
         items: Vec<(String, usize)>,
         mut active: BTreeSet<usize>,
@@ -302,8 +302,9 @@ impl Navigation {
             CornerRadius::same((logo_size * 0.29).round() as u8),
             logo_bg,
         );
-        self.icons
-            .image(ui.ctx(), media::icons::Icons::DASHBOARD, logo_icon_size)
+        self.icon_cache
+            .borrow_mut()
+            .image(ui.ctx(), media::icons::IconList::DASHBOARD, logo_icon_size)
             .tint(logo_fg)
             .paint_at(
                 ui,
@@ -320,8 +321,9 @@ impl Navigation {
         if response.hovered() {
             ui.painter().rect_filled(button, 5.0, hover_fill);
         }
-        self.icons
-            .image(ui.ctx(), media::icons::Icons::CHEVRON, chevron_size)
+        self.icon_cache
+            .borrow_mut()
+            .image(ui.ctx(), media::icons::IconList::CHEVRON, chevron_size)
             .tint(weak)
             .paint_at(
                 ui,
@@ -351,7 +353,7 @@ impl Navigation {
         &mut self,
         ui: &mut egui::Ui,
         name: &str,
-        icon: media::icons::Icons,
+        icon: media::icons::IconList,
         height: f32,
         active: bool,
     ) -> bool {
@@ -389,7 +391,8 @@ impl Navigation {
             pos2(rect.left() + pad, rect.center().y - icon_size / 2.0),
             vec2(icon_size, icon_size),
         );
-        self.icons
+        self.icon_cache
+            .borrow_mut()
             .image(ui.ctx(), icon, icon_size)
             .tint(tint)
             .paint_at(ui, icon_rect);
@@ -414,21 +417,21 @@ impl Navigation {
     fn load_icons(ctx: &egui::Context) -> IconCache {
         let mut cache: IconCache = IconCache::default();
 
-        let _ = cache.image(&ctx, media::icons::Icons::DASHBOARD, 20.0);
-        let _ = cache.image(&ctx, media::icons::Icons::IMAGES, 20.0);
-        let _ = cache.image(&ctx, media::icons::Icons::CLOCK, 20.0);
-        let _ = cache.image(&ctx, media::icons::Icons::HISTORY, 20.0);
-        let _ = cache.image(&ctx, media::icons::Icons::HEART, 20.0);
-        let _ = cache.image(&ctx, media::icons::Icons::TAGS, 20.0);
-        let _ = cache.image(&ctx, media::icons::Icons::CATEGORIES, 20.0);
-        let _ = cache.image(&ctx, media::icons::Icons::TIMELINE, 20.0);
-        let _ = cache.image(&ctx, media::icons::Icons::ORIGIN, 20.0);
-        let _ = cache.image(&ctx, media::icons::Icons::COLLECTIONS, 20.0);
-        let _ = cache.image(&ctx, media::icons::Icons::FOLDERPLUS, 20.0);
-        let _ = cache.image(&ctx, media::icons::Icons::STATISTICS, 20.0);
-        let _ = cache.image(&ctx, media::icons::Icons::SETTINGS, 20.0);
-        let _ = cache.image(&ctx, media::icons::Icons::BACK, 20.0);
-        let _ = cache.image(&ctx, media::icons::Icons::CHEVRON, 20.0);
+        let _ = cache.image(&ctx, media::icons::IconList::DASHBOARD, 20.0);
+        let _ = cache.image(&ctx, media::icons::IconList::IMAGES, 20.0);
+        let _ = cache.image(&ctx, media::icons::IconList::CLOCK, 20.0);
+        let _ = cache.image(&ctx, media::icons::IconList::HISTORY, 20.0);
+        let _ = cache.image(&ctx, media::icons::IconList::HEART, 20.0);
+        let _ = cache.image(&ctx, media::icons::IconList::TAGS, 20.0);
+        let _ = cache.image(&ctx, media::icons::IconList::CATEGORIES, 20.0);
+        let _ = cache.image(&ctx, media::icons::IconList::TIMELINE, 20.0);
+        let _ = cache.image(&ctx, media::icons::IconList::ORIGIN, 20.0);
+        let _ = cache.image(&ctx, media::icons::IconList::COLLECTIONS, 20.0);
+        let _ = cache.image(&ctx, media::icons::IconList::FOLDERPLUS, 20.0);
+        let _ = cache.image(&ctx, media::icons::IconList::STATISTICS, 20.0);
+        let _ = cache.image(&ctx, media::icons::IconList::SETTINGS, 20.0);
+        let _ = cache.image(&ctx, media::icons::IconList::BACK, 20.0);
+        let _ = cache.image(&ctx, media::icons::IconList::CHEVRON, 20.0);
 
         return cache;
     }
@@ -472,19 +475,19 @@ impl Screen for Navigation {
                             "Library",
                             true,
                             |ui| {
-                                if self.nav_label(ui, "All Media", media::icons::Icons::IMAGES, nav_item_height, self.state == NavState::ALL_MEDIA) { 
+                                if self.nav_label(ui, "All Media", media::icons::IconList::IMAGES, nav_item_height, self.state == NavState::ALL_MEDIA) { 
                                     self.state = NavState::ALL_MEDIA;
                                     self.state_updated = true;
                                 }
-                                if self.nav_label(ui, "Recently Added", media::icons::Icons::CLOCK, nav_item_height, self.state == NavState::RECENTLY_ADDED) { 
+                                if self.nav_label(ui, "Recently Added", media::icons::IconList::CLOCK, nav_item_height, self.state == NavState::RECENTLY_ADDED) { 
                                     self.state = NavState::RECENTLY_ADDED;
                                     self.state_updated = true;
                                 }
-                                if self.nav_label(ui, "Recently Viewed", media::icons::Icons::HISTORY, nav_item_height, self.state == NavState::RECENTLY_VIEWED) { 
+                                if self.nav_label(ui, "Recently Viewed", media::icons::IconList::HISTORY, nav_item_height, self.state == NavState::RECENTLY_VIEWED) { 
                                     self.state = NavState::RECENTLY_VIEWED;
                                     self.state_updated = true;
                                 }
-                                if self.nav_label(ui, "Favorites", media::icons::Icons::HEART, nav_item_height, self.state == NavState::FAVORITES) { 
+                                if self.nav_label(ui, "Favorites", media::icons::IconList::HEART, nav_item_height, self.state == NavState::FAVORITES) { 
                                     self.state = NavState::FAVORITES;
                                     self.state_updated = true;
                                 }
@@ -498,7 +501,7 @@ impl Screen for Navigation {
                             let original = self.selected_tags.clone();
                             let updated = self.explore_group(
                                 ui, 
-                                media::icons::Icons::TAGS, 
+                                media::icons::IconList::TAGS, 
                                 "Tags", 
                                 self.tags.clone(), 
                                 self.selected_tags.clone(), 
@@ -512,7 +515,7 @@ impl Screen for Navigation {
                             let original = self.selected_creators.clone(); 
                             let updated = self.explore_group(
                                 ui, 
-                                media::icons::Icons::CATEGORIES, 
+                                media::icons::IconList::CATEGORIES, 
                                 "Creators", 
                                 self.creators.clone(), 
                                 self.selected_creators.clone(), 
@@ -526,7 +529,7 @@ impl Screen for Navigation {
                             let original = self.selected_origin.clone();
                             let updated = self.explore_group(
                                 ui, 
-                                media::icons::Icons::ORIGIN, 
+                                media::icons::IconList::ORIGIN, 
                                 "Origin", 
                                 self.origin.clone(), 
                                 self.selected_origin.clone(), 
@@ -543,11 +546,11 @@ impl Screen for Navigation {
                         ui.add_space(6.0);
 
                         Self::section(ui, self.theme.clone(), "Collections", true, |ui| { 
-                            if self.nav_label(ui, "Manage Collections", media::icons::Icons::COLLECTIONS, nav_item_height, self.state == NavState::MANAGE_COLLECTIONS) { 
+                            if self.nav_label(ui, "Manage Collections", media::icons::IconList::COLLECTIONS, nav_item_height, self.state == NavState::MANAGE_COLLECTIONS) { 
                                 self.state = NavState::MANAGE_COLLECTIONS;
                                 self.state_updated = true;
                             }
-                            if self.nav_label(ui, "Open Collection", media::icons::Icons::FOLDERPLUS, nav_item_height, self.state == NavState::OPEN_COLLECTION) { 
+                            if self.nav_label(ui, "Open Collection", media::icons::IconList::FOLDERPLUS, nav_item_height, self.state == NavState::OPEN_COLLECTION) { 
                                 self.state = NavState::OPEN_COLLECTION;
                                 self.state_updated = true;
                             }
@@ -560,11 +563,28 @@ impl Screen for Navigation {
                     vec2(width, footer_height), 
                     Layout::bottom_up(Align::Min),
                     |ui| {
-                        if self.nav_label(ui, "Settings", media::icons::Icons::SETTINGS, 30.0, self.state == NavState::SETTINGS) { 
+                        // if self.nav_label(ui, "Settings", media::icons::Icons::SETTINGS, 30.0, self.state == NavState::SETTINGS) { 
+                        //     self.state = NavState::SETTINGS;
+                        //     self.state_updated = true;
+                        // }
+
+                        if ui.add(Widget::IconLabel::new(
+                            &self.theme,
+                            "Settings",
+                            self.icon_cache.borrow_mut().get(
+                                ui.ctx(), 
+                                media::icons::IconList::SETTINGS, 
+                                10.0
+                            ),
+                            vec2(ui.available_width(), 30.0),
+                            Margin { left: Self::left_inset(ui.available_width()) as i8, ..Default::default() },
+                            self.state == NavState::SETTINGS
+                        )).clicked() { 
                             self.state = NavState::SETTINGS;
                             self.state_updated = true;
                         }
-                        if self.nav_label(ui, "Statistics", media::icons::Icons::STATISTICS, 30.0, self.state == NavState::STATISTICS) { 
+
+                        if self.nav_label(ui, "Statistics", media::icons::IconList::STATISTICS, 30.0, self.state == NavState::STATISTICS) { 
                             self.state = NavState::STATISTICS;
                             self.state_updated = true;
                         }
