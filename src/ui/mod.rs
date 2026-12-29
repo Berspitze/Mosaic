@@ -1,15 +1,23 @@
+use std::cell::RefCell;
 use std::path::Path;
+use std::rc::Rc;
 use std::sync::Arc;
 
+use crate::data::collection::Collection;
+use crate::media::icons::IconCache;
 use crate::ui::panels::Screen;
 use crate::ui::panels::dashboard::Dashboard;
 use crate::ui::theme::Theme;
 
 mod theme;
 mod panels;
+#[allow(non_snake_case)]
+pub mod Widget;
 
 pub struct UI {
     pub theme: Arc<Theme>,
+    icon_cache: Rc<RefCell<IconCache>>,
+    active_collection: Option<Rc<RefCell<Collection>>>,
 
     // panels
     dashboard: Dashboard,
@@ -27,10 +35,20 @@ impl UI {
             Path::new("../../res/fonts/Inter_18pt-Regular.ttf"),
             Path::new("../../res/fonts/Inter_18pt-SemiBold.ttf"),
         );
+        let icon_cache = Rc::new(RefCell::new(IconCache::new(ctx)));
 
         return Self {
-            dashboard: Dashboard::new(ctx, width, height, theme.clone()),
+            dashboard: Dashboard::new(
+                ctx, 
+                width, 
+                height, 
+                theme.clone(),
+                icon_cache.clone(),
+            ),
+
             theme: theme,
+            icon_cache: icon_cache,
+            active_collection: None,
 
             width,
             height,

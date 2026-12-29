@@ -2,7 +2,7 @@ use egui::Color32;
 
 pub mod app;
 pub mod ui;
-pub mod database;
+pub mod data;
 pub mod media;
 
 fn main() -> eframe::Result {

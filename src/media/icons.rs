@@ -1,9 +1,10 @@
 use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 #[allow(non_camel_case_types)]
-pub enum Icons {
+pub enum IconList {
     DASHBOARD,
     IMAGES,
     CLOCK,
@@ -21,7 +22,7 @@ pub enum Icons {
     CHEVRON,
 }
 
-impl Icons {
+impl IconList {
     pub fn svg(self) -> &'static [u8] {
         match self {
             // Self::DASHBOARD => include_bytes!("../../res/icons/dashboard.svg"),
@@ -39,21 +40,21 @@ impl Icons {
             // Self::SETTINGS => include_bytes!("../../res/icons/settings.svg"),
             // Self::BACK => include_bytes!("../../res/icons/back.svg"),
             // Self::CHEVRON => include_bytes!("../../res/icons/chevron.svg"),
-            Icons::DASHBOARD => include_bytes!("../../res/icons/default.svg"),
-            Icons::IMAGES => include_bytes!("../../res/icons/default.svg"),
-            Icons::CLOCK => include_bytes!("../../res/icons/default.svg"),
-            Icons::HISTORY => include_bytes!("../../res/icons/default.svg"),
-            Icons::HEART => include_bytes!("../../res/icons/default.svg"),
-            Icons::TAGS => include_bytes!("../../res/icons/default.svg"),
-            Icons::CATEGORIES => include_bytes!("../../res/icons/default.svg"),
-            Icons::TIMELINE => include_bytes!("../../res/icons/default.svg"),
-            Icons::ORIGIN => include_bytes!("../../res/icons/default.svg"),
-            Icons::COLLECTIONS => include_bytes!("../../res/icons/default.svg"),
-            Icons::FOLDERPLUS => include_bytes!("../../res/icons/default.svg"),
-            Icons::STATISTICS => include_bytes!("../../res/icons/default.svg"),
-            Icons::SETTINGS => include_bytes!("../../res/icons/default.svg"),
-            Icons::BACK => include_bytes!("../../res/icons/default.svg"),
-            Icons::CHEVRON => include_bytes!("../../res/icons/default.svg"),
+            IconList::DASHBOARD => include_bytes!("../../res/icons/default.svg"),
+            IconList::IMAGES => include_bytes!("../../res/icons/default.svg"),
+            IconList::CLOCK => include_bytes!("../../res/icons/default.svg"),
+            IconList::HISTORY => include_bytes!("../../res/icons/default.svg"),
+            IconList::HEART => include_bytes!("../../res/icons/default.svg"),
+            IconList::TAGS => include_bytes!("../../res/icons/default.svg"),
+            IconList::CATEGORIES => include_bytes!("../../res/icons/default.svg"),
+            IconList::TIMELINE => include_bytes!("../../res/icons/default.svg"),
+            IconList::ORIGIN => include_bytes!("../../res/icons/default.svg"),
+            IconList::COLLECTIONS => include_bytes!("../../res/icons/default.svg"),
+            IconList::FOLDERPLUS => include_bytes!("../../res/icons/default.svg"),
+            IconList::STATISTICS => include_bytes!("../../res/icons/default.svg"),
+            IconList::SETTINGS => include_bytes!("../../res/icons/default.svg"),
+            IconList::BACK => include_bytes!("../../res/icons/default.svg"),
+            IconList::CHEVRON => include_bytes!("../../res/icons/default.svg"),
         }
     }
 }
@@ -62,18 +63,50 @@ impl Icons {
 pub struct IconCache {
     // keyed by (icon, scale), miss then rasterize new img from sys files, 
     // else get handle
-    textures: HashMap<(Icons, u32), egui::TextureHandle>,
+    textures: HashMap<(IconList, u32), egui::TextureHandle>,
 }
 
 impl IconCache {
-    pub fn get(&mut self, ctx: &egui::Context, icon: Icons, logical_size: f32) -> &egui::TextureHandle {
+    pub fn new(ctx: &egui::Context) -> IconCache {
+        let mut cache: IconCache = IconCache::default();
+
+        let _ = cache.image(&ctx, IconList::DASHBOARD, 20.0);
+        let _ = cache.image(&ctx, IconList::IMAGES, 20.0);
+        let _ = cache.image(&ctx, IconList::CLOCK, 20.0);
+        let _ = cache.image(&ctx, IconList::HISTORY, 20.0);
+        let _ = cache.image(&ctx, IconList::HEART, 20.0);
+        let _ = cache.image(&ctx, IconList::TAGS, 20.0);
+        let _ = cache.image(&ctx, IconList::CATEGORIES, 20.0);
+        let _ = cache.image(&ctx, IconList::TIMELINE, 20.0);
+        let _ = cache.image(&ctx, IconList::ORIGIN, 20.0);
+        let _ = cache.image(&ctx, IconList::COLLECTIONS, 20.0);
+        let _ = cache.image(&ctx, IconList::FOLDERPLUS, 20.0);
+        let _ = cache.image(&ctx, IconList::STATISTICS, 20.0);
+        let _ = cache.image(&ctx, IconList::SETTINGS, 20.0);
+        let _ = cache.image(&ctx, IconList::BACK, 20.0);
+        let _ = cache.image(&ctx, IconList::CHEVRON, 20.0);
+
+        return cache;
+    }
+
+    pub fn get(
+        &mut self, 
+        ctx: &egui::Context, 
+        icon: IconList, 
+        logical_size: f32
+    ) -> &egui::TextureHandle {
         let px = (logical_size * ctx.pixels_per_point()).round().max(1.0) as u32;
         self.textures
             .entry((icon, px))
             .or_insert_with(|| rasterize(ctx, icon, px))
     }
 
-    pub fn image(&mut self, ctx: &egui::Context, icon: Icons, logical_size: f32) -> egui::Image<'static> {
+    pub fn image(
+        &mut self, 
+        ctx: &egui::Context, 
+        icon: IconList, 
+        logical_size: f32
+    ) -> egui::Image<'static> {
         let tex = self.get(ctx, icon, logical_size);
         return egui::Image::new(egui::load::SizedTexture::new(
             tex.id(), 
@@ -82,7 +115,7 @@ impl IconCache {
     }
 }
 
-fn rasterize(ctx: &egui::Context, icon: Icons, px: u32) -> egui::TextureHandle {
+fn rasterize(ctx: &egui::Context, icon: IconList, px: u32) -> egui::TextureHandle {
     let opt = resvg::usvg::Options::default();
     let resolvers = resvg::usvg::Resolvers::default();
     let tree = resvg::usvg::Tree::from_data(icon.svg(), &opt, &resolvers)
