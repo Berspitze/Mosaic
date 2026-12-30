@@ -5,7 +5,7 @@ use eframe::egui::{
 };
 use egui::{Align, Color32, CornerRadius, CursorIcon, Layout, RichText, Stroke, StrokeKind, TextFormat, collapsing_header::CollapsingState, include_image, pos2, text::LayoutJob, text_selection::visuals};
 
-use crate::{media::{self, icons::IconCache}, ui::{Widget, panels::{Screen, widgets::Icon}, theme::Theme}};
+use crate::{media::{self, icons::{IconCache, IconList}}, ui::{Widget, panels::{Screen, widgets::Icon}, theme::Theme}};
 
 #[allow(non_camel_case_types)]
 #[derive(PartialEq, Eq, Copy, Clone)]
@@ -304,7 +304,7 @@ impl Navigation {
         );
         self.icon_cache
             .borrow_mut()
-            .image(ui.ctx(), media::icons::IconList::DASHBOARD, logo_icon_size)
+            .image(IconList::DASHBOARD, logo_icon_size)
             .tint(logo_fg)
             .paint_at(
                 ui,
@@ -323,7 +323,7 @@ impl Navigation {
         }
         self.icon_cache
             .borrow_mut()
-            .image(ui.ctx(), media::icons::IconList::CHEVRON, chevron_size)
+            .image(IconList::CHEVRON, chevron_size)
             .tint(weak)
             .paint_at(
                 ui,
@@ -393,7 +393,7 @@ impl Navigation {
         );
         self.icon_cache
             .borrow_mut()
-            .image(ui.ctx(), icon, icon_size)
+            .image(icon, icon_size)
             .tint(tint)
             .paint_at(ui, icon_rect);
 
@@ -414,28 +414,6 @@ impl Navigation {
         return response.clicked();
     }
 
-    fn load_icons(ctx: &egui::Context) -> IconCache {
-        let mut cache: IconCache = IconCache::default();
-
-        let _ = cache.image(&ctx, media::icons::IconList::DASHBOARD, 20.0);
-        let _ = cache.image(&ctx, media::icons::IconList::IMAGES, 20.0);
-        let _ = cache.image(&ctx, media::icons::IconList::CLOCK, 20.0);
-        let _ = cache.image(&ctx, media::icons::IconList::HISTORY, 20.0);
-        let _ = cache.image(&ctx, media::icons::IconList::HEART, 20.0);
-        let _ = cache.image(&ctx, media::icons::IconList::TAGS, 20.0);
-        let _ = cache.image(&ctx, media::icons::IconList::CATEGORIES, 20.0);
-        let _ = cache.image(&ctx, media::icons::IconList::TIMELINE, 20.0);
-        let _ = cache.image(&ctx, media::icons::IconList::ORIGIN, 20.0);
-        let _ = cache.image(&ctx, media::icons::IconList::COLLECTIONS, 20.0);
-        let _ = cache.image(&ctx, media::icons::IconList::FOLDERPLUS, 20.0);
-        let _ = cache.image(&ctx, media::icons::IconList::STATISTICS, 20.0);
-        let _ = cache.image(&ctx, media::icons::IconList::SETTINGS, 20.0);
-        let _ = cache.image(&ctx, media::icons::IconList::BACK, 20.0);
-        let _ = cache.image(&ctx, media::icons::IconList::CHEVRON, 20.0);
-
-        return cache;
-    }
-
     // helpers for positioning
 
     fn left_inset(_width: f32) -> f32 {
@@ -450,9 +428,14 @@ impl Screen for Navigation {
         ui.spacing_mut().button_padding = vec2(0.0, 0.0);
 
         let width = ui.available_width();
+
         egui::Frame::new()
-            .inner_margin(egui::Margin { left: 1, right: 1, top: 0, bottom: 0 })
-            // .inner_margin(egui::Margin::symmetric(margin, 0))
+            .inner_margin(Margin {
+                left: 1,
+                right: 1,
+                top: 0,
+                bottom: 0,
+            })
             .show(ui, |ui| {
                 ui.add_space(8.0);
                 self.header(ui);
@@ -464,127 +447,224 @@ impl Screen for Navigation {
                 let nav_item_height = 30.0;
                 let footer_height = 75.0;
                 let scroll_height = (ui.available_height() - footer_height).max(0.0);
+
                 egui::ScrollArea::vertical()
                     .id_salt("navigation_scroll")
                     .max_height(scroll_height)
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
+                        let item_width = ui.available_width();
+                        let item_size = vec2(item_width, nav_item_height);
+                        let icon_size = (item_width * 0.07).clamp(16.0, 22.0).round();
+
+                        let margin = Margin {
+                            left: Self::left_inset(item_width) as i8,
+                            ..Default::default()
+                        };
+
+                        // Library
                         Self::section(
                             ui,
                             self.theme.clone(),
                             "Library",
                             true,
                             |ui| {
-                                if self.nav_label(ui, "All Media", media::icons::IconList::IMAGES, nav_item_height, self.state == NavState::ALL_MEDIA) { 
+                                if ui.add(Widget::IconLabel::new(
+                                    &self.theme,
+                                    "All Media",
+                                    self.icon_cache.borrow_mut().get(
+                                        IconList::IMAGES,
+                                    ),
+                                    item_size,
+                                    margin,
+                                    Some(self.state == NavState::ALL_MEDIA),
+                                )).clicked() {
                                     self.state = NavState::ALL_MEDIA;
                                     self.state_updated = true;
                                 }
-                                if self.nav_label(ui, "Recently Added", media::icons::IconList::CLOCK, nav_item_height, self.state == NavState::RECENTLY_ADDED) { 
+
+                                if ui.add(Widget::IconLabel::new(
+                                    &self.theme,
+                                    "Recently Added",
+                                    self.icon_cache.borrow_mut().get(
+                                        IconList::CLOCK,
+                                    ),
+                                    item_size,
+                                    margin,
+                                    Some(self.state == NavState::RECENTLY_ADDED),
+                                )).clicked() {
                                     self.state = NavState::RECENTLY_ADDED;
                                     self.state_updated = true;
                                 }
-                                if self.nav_label(ui, "Recently Viewed", media::icons::IconList::HISTORY, nav_item_height, self.state == NavState::RECENTLY_VIEWED) { 
+
+                                if ui.add(Widget::IconLabel::new(
+                                    &self.theme,
+                                    "Recently Viewed",
+                                    self.icon_cache.borrow_mut().get(
+                                        IconList::HISTORY,
+                                    ),
+                                    item_size,
+                                    margin,
+                                    Some(self.state == NavState::RECENTLY_VIEWED),
+                                )).clicked() {
                                     self.state = NavState::RECENTLY_VIEWED;
                                     self.state_updated = true;
                                 }
-                                if self.nav_label(ui, "Favorites", media::icons::IconList::HEART, nav_item_height, self.state == NavState::FAVORITES) { 
+
+                                if ui.add(Widget::IconLabel::new(
+                                    &self.theme,
+                                    "Favorites",
+                                    self.icon_cache.borrow_mut().get(
+                                        IconList::HEART,
+                                    ),
+                                    item_size,
+                                    margin,
+                                    Some(self.state == NavState::FAVORITES),
+                                )).clicked() {
                                     self.state = NavState::FAVORITES;
                                     self.state_updated = true;
                                 }
-                            });
+                            },
+                        );
 
                         ui.add_space(6.0);
                         ui.separator();
                         ui.add_space(6.0);
 
-                        Self::section(ui, self.theme.clone(), "Explore", true, |ui| { 
-                            let original = self.selected_tags.clone();
-                            let updated = self.explore_group(
-                                ui, 
-                                media::icons::IconList::TAGS, 
-                                "Tags", 
-                                self.tags.clone(), 
-                                self.selected_tags.clone(), 
-                                nav_item_height
-                            );
-                            if original != updated {
-                                self.tags_updated = true;
-                                self.selected_tags = updated;
-                            }
+                        // Explore
+                        Self::section(
+                            ui,
+                            self.theme.clone(),
+                            "Explore",
+                            true,
+                            |ui| {
+                                let original = self.selected_tags.clone();
+                                let updated = self.explore_group(
+                                    ui,
+                                    IconList::TAGS,
+                                    "Tags",
+                                    self.tags.clone(),
+                                    self.selected_tags.clone(),
+                                    nav_item_height,
+                                );
 
-                            let original = self.selected_creators.clone(); 
-                            let updated = self.explore_group(
-                                ui, 
-                                media::icons::IconList::CATEGORIES, 
-                                "Creators", 
-                                self.creators.clone(), 
-                                self.selected_creators.clone(), 
-                                nav_item_height
-                            );
-                            if original != updated {
-                                self.tags_updated = true;
-                                self.selected_creators = updated;
-                            }
+                                if original != updated {
+                                    self.tags_updated = true;
+                                    self.selected_tags = updated;
+                                }
 
-                            let original = self.selected_origin.clone();
-                            let updated = self.explore_group(
-                                ui, 
-                                media::icons::IconList::ORIGIN, 
-                                "Origin", 
-                                self.origin.clone(), 
-                                self.selected_origin.clone(), 
-                                nav_item_height
-                            );
-                            if original != updated {
-                                self.tags_updated = true;
-                                self.selected_origin = updated;
-                            }
-                        });
+                                let original = self.selected_creators.clone();
+                                let updated = self.explore_group(
+                                    ui,
+                                    IconList::CATEGORIES,
+                                    "Creators",
+                                    self.creators.clone(),
+                                    self.selected_creators.clone(),
+                                    nav_item_height,
+                                );
+
+                                if original != updated {
+                                    self.tags_updated = true;
+                                    self.selected_creators = updated;
+                                }
+
+                                let original = self.selected_origin.clone();
+                                let updated = self.explore_group(
+                                    ui,
+                                    IconList::SOURCE,
+                                    "Origin",
+                                    self.origin.clone(),
+                                    self.selected_origin.clone(),
+                                    nav_item_height,
+                                );
+
+                                if original != updated {
+                                    self.tags_updated = true;
+                                    self.selected_origin = updated;
+                                }
+                            },
+                        );
 
                         ui.add_space(6.0);
                         ui.separator();
                         ui.add_space(6.0);
 
-                        Self::section(ui, self.theme.clone(), "Collections", true, |ui| { 
-                            if self.nav_label(ui, "Manage Collections", media::icons::IconList::COLLECTIONS, nav_item_height, self.state == NavState::MANAGE_COLLECTIONS) { 
-                                self.state = NavState::MANAGE_COLLECTIONS;
-                                self.state_updated = true;
-                            }
-                            if self.nav_label(ui, "Open Collection", media::icons::IconList::FOLDERPLUS, nav_item_height, self.state == NavState::OPEN_COLLECTION) { 
-                                self.state = NavState::OPEN_COLLECTION;
-                                self.state_updated = true;
-                            }
-                        });
+                        // Collections
+                        Self::section(
+                            ui,
+                            self.theme.clone(),
+                            "Collections",
+                            true,
+                            |ui| {
+                                if ui.add(Widget::IconLabel::new(
+                                    &self.theme,
+                                    "Manage Collections",
+                                    self.icon_cache.borrow_mut().get(
+                                        IconList::COLLECTIONS,
+                                    ),
+                                    item_size,
+                                    margin,
+                                    Some(self.state == NavState::MANAGE_COLLECTIONS),
+                                )).clicked() {
+                                    self.state = NavState::MANAGE_COLLECTIONS;
+                                    self.state_updated = true;
+                                }
 
-
+                                if ui.add(Widget::IconLabel::new(
+                                    &self.theme,
+                                    "Open Collection",
+                                    self.icon_cache.borrow_mut().get(
+                                        IconList::ADD_COLLECTION,
+                                    ),
+                                    item_size,
+                                    margin,
+                                    Some(self.state == NavState::OPEN_COLLECTION),
+                                )).clicked() {
+                                    self.state = NavState::OPEN_COLLECTION;
+                                    self.state_updated = true;
+                                }
+                            },
+                        );
                     });
 
+                // Footer
                 ui.allocate_ui_with_layout(
-                    vec2(width, footer_height), 
+                    vec2(width, footer_height),
                     Layout::bottom_up(Align::Min),
                     |ui| {
-                        // if self.nav_label(ui, "Settings", media::icons::Icons::SETTINGS, 30.0, self.state == NavState::SETTINGS) { 
-                        //     self.state = NavState::SETTINGS;
-                        //     self.state_updated = true;
-                        // }
+                        let item_width = ui.available_width();
+                        let item_size = vec2(item_width, 30.0);
+                        let icon_size = (item_width * 0.07).clamp(16.0, 22.0).round();
+
+                        let margin = Margin {
+                            left: Self::left_inset(item_width) as i8,
+                            ..Default::default()
+                        };
 
                         if ui.add(Widget::IconLabel::new(
                             &self.theme,
                             "Settings",
                             self.icon_cache.borrow_mut().get(
-                                ui.ctx(), 
-                                media::icons::IconList::SETTINGS, 
-                                10.0
+                                IconList::SETTINGS,
                             ),
-                            vec2(ui.available_width(), 30.0),
-                            Margin { left: Self::left_inset(ui.available_width()) as i8, ..Default::default() },
-                            self.state == NavState::SETTINGS
-                        )).clicked() { 
+                            item_size,
+                            margin,
+                            Some(self.state == NavState::SETTINGS),
+                        )).clicked() {
                             self.state = NavState::SETTINGS;
                             self.state_updated = true;
                         }
 
-                        if self.nav_label(ui, "Statistics", media::icons::IconList::STATISTICS, 30.0, self.state == NavState::STATISTICS) { 
+                        if ui.add(Widget::IconLabel::new(
+                            &self.theme,
+                            "Statistics",
+                            self.icon_cache.borrow_mut().get(
+                                IconList::STATISTICS,
+                            ),
+                            item_size,
+                            margin,
+                            Some(self.state == NavState::STATISTICS),
+                        )).clicked() {
                             self.state = NavState::STATISTICS;
                             self.state_updated = true;
                         }
@@ -592,9 +672,8 @@ impl Screen for Navigation {
                         ui.add_space(6.0);
                         ui.separator();
                         ui.add_space(6.0);
-                    }
+                    },
                 );
-
-        });
+            });
     }
 }

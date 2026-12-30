@@ -6,7 +6,7 @@ use eframe::egui::{
 };
 
 use crate::ui::{
-    panels::{Screen, UiCommand},
+    panels::{Screen},
     theme::{Colors, Theme},
 };
 

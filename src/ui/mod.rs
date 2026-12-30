@@ -8,7 +8,9 @@ use egui_extras::{Size, StripBuilder};
 
 use crate::data::collection::Collection;
 use crate::media::icons::IconCache;
-use crate::ui::panels::Screen;
+use crate::ui::panels::collections_information::CollectionsInformation;
+use crate::ui::panels::collections_viewer::{CollectionViewMetadata, CollectionsViewer};
+use crate::ui::panels::{AppViewState, Screen};
 use crate::ui::panels::information::Information;
 use crate::ui::panels::navigation::Navigation;
 use crate::ui::panels::page_selector::PageSelector;
@@ -21,13 +23,6 @@ mod panels;
 #[allow(non_snake_case)]
 pub mod Widget;
 
-#[allow(non_camel_case_types)]
-pub enum AppViewState {
-    ALL_MEDIA,
-    COLLECTIONS,
-    SETTINGS,
-}
-
 pub struct UI {
     pub theme: Arc<Theme>,
     icon_cache: Rc<RefCell<IconCache>>,
@@ -39,6 +34,8 @@ pub struct UI {
     preview: Preview,
     page_selector: PageSelector,
     information: Information,
+    collections: CollectionsViewer,
+    collection_information: CollectionsInformation,
     state: AppViewState,
 
     width: f32,
@@ -62,8 +59,10 @@ impl UI {
             preview: Preview::new(theme.clone()),
             page_selector: PageSelector::new(theme.clone()),
             information: Information::new(theme.clone(), icon_cache.clone()),
+            collections: CollectionsViewer::new(theme.clone()),
+            collection_information: CollectionsInformation::new(theme.clone()),
 
-            state: AppViewState::COLLECTIONS,
+            state: AppViewState::ALL_MEDIA,
 
             theme: theme,
             icon_cache: icon_cache,
@@ -131,10 +130,8 @@ impl UI {
 
         self.preview.set_textures(textures);
     }
-}
 
-impl Screen for UI {
-    fn ui(&mut self, ui: &mut egui::Ui) {
+    pub fn ui(&mut self, ui: &mut egui::Ui) {
         let padding = ui.style().spacing.item_spacing;
         let size: Vec2 = Vec2::new(
             ui.available_size().x + padding.x * 2.0, 
@@ -184,7 +181,11 @@ impl Screen for UI {
 
                             });
                             strip.cell(|ui| {
-                                self.preview.ui(ui);
+                                match self.state {
+                                    AppViewState::ALL_MEDIA => self.preview.ui(ui),
+                                    AppViewState::COLLECTIONS => self.collections.ui(ui),
+                                    AppViewState::SETTINGS => todo!(),
+                                };
                             });
                             strip.cell(|ui| { 
                                 self.page_selector.ui(ui); 
