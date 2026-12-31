@@ -167,30 +167,50 @@ impl UI {
                     self.navigation.ui(ui);
                 });
                 strip.strip(|builder| {
-                    builder
-                        .size(Size::exact((self.height * 0.1).clamp(90.0, 200.0)))
-                        .size(Size::remainder())
-                        .size(Size::exact(50.0))
-                        .vertical(|mut strip| {
-                            strip.cell(|ui| { 
-                                egui::Frame::new()
-                                    .inner_margin(egui::Margin::symmetric(4, 0))
-                                    .show(ui, |ui| {
-                                        self.search_bar.ui(ui);
-                                    });
+                    match self.state {
+                        AppViewState::ALL_MEDIA => {
+                            builder
+                                .size(Size::exact((self.height * 0.1).clamp(90.0, 200.0)))
+                                .size(Size::remainder())
+                                .size(Size::exact(50.0))
+                                .vertical(|mut strip| {
+                                    strip.cell(|ui| { 
+                                        egui::Frame::new()
+                                            .inner_margin(egui::Margin::symmetric(4, 0))
+                                            .show(ui, |ui| {
+                                                self.search_bar.ui(ui, true);
+                                            });
 
-                            });
-                            strip.cell(|ui| {
-                                match self.state {
-                                    AppViewState::ALL_MEDIA => self.preview.ui(ui),
-                                    AppViewState::COLLECTIONS => self.collections_list.ui(ui),
-                                    AppViewState::SETTINGS => todo!(),
-                                };
-                            });
-                            strip.cell(|ui| { 
-                                self.page_selector.ui(ui); 
-                            });
-                        });
+                                    });
+                                    strip.cell(|ui| {
+                                        self.preview.ui(ui);
+                                    });
+                                    strip.cell(|ui| { 
+                                        self.page_selector.ui(ui); 
+                                    });
+                                });
+                        },
+                        AppViewState::COLLECTIONS => {
+                            builder
+                                .size(Size::exact((self.height * 0.1).clamp(90.0, 200.0)))
+                                .size(Size::remainder())
+                                .vertical(|mut strip| {
+                                    strip.cell(|ui| { 
+                                        egui::Frame::new()
+                                            .inner_margin(egui::Margin::symmetric(4, 0))
+                                            .show(ui, |ui| {
+                                                self.search_bar.ui(ui, false);
+                                            });
+                                    });
+                                    strip.cell(|ui| {
+                                        self.collections_list.ui(ui)
+                                    });
+                                });
+
+                        },
+                        AppViewState::SETTINGS => todo!(),
+                    }
+
                 });
                 strip.cell(|ui| {
                     match self.state {

@@ -62,10 +62,6 @@ impl CollectionsList {
 impl Screen for CollectionsList {
     fn ui(&mut self, ui: &mut egui::Ui) {
         ui.vertical(|ui| {
-            ui.heading("Recent Collections");
-
-            ui.add_space(12.0);
-
             for (index, item) in self.collections.iter().enumerate() {
                 let response = ui.add(Widget::CollectionItem::new(
                     &self.theme,

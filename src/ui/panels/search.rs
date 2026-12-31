@@ -720,10 +720,12 @@ impl Search {
         }
         found
     }
-}
 
-impl Screen for Search {
-    fn ui(&mut self, ui: &mut Ui) {
+    pub fn ui(
+        &mut self, 
+        ui: &mut Ui,
+        filters_enabled: bool,
+    ) {
         ui.vertical(|ui| {
             let width = ui.available_width().max(0.0);
             let full = Size::new(width, ui.available_height());
@@ -743,8 +745,9 @@ impl Screen for Search {
                 pos2(row.right() - sort_w, row.top()),
                 vec2(sort_w, size.height),
             );
-            self.filter_tabs(ui, filter_rect, size);
+            if filters_enabled { self.filter_tabs(ui, filter_rect, size); }
             self.sort_dropdown(ui, sort_rect, size);
         });
     }
 }
+
