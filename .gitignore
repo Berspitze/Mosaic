@@ -3,3 +3,5 @@ Cargo.lock
 testing_files
 tmp_database
 !res/icons/
+
+example/combo/*.mp4

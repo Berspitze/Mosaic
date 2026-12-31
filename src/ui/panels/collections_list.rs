@@ -6,7 +6,7 @@ use std::sync::Arc;
 use egui::Color32;
 
 use crate::media::icons::{IconCache, IconList};
-use crate::ui::Widget::{self, CollectionItem};
+use crate::ui::Widget::{self};
 use crate::ui::panels::Screen;
 use crate::ui::theme::Theme;
 
@@ -67,7 +67,6 @@ impl Screen for CollectionsList {
                     &self.theme,
                     &item.name,
                     item.path.to_string_lossy(),
-                    self.icon_cache.borrow().get(IconList::COLLECTIONS),
                     Color32::from_rgb(255, 0, 0),
                 ));
 

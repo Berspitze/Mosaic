@@ -6,7 +6,6 @@ pub struct CollectionItem<'a> {
     theme: &'a Theme,
     name: String,
     path: String,
-    icon: &'a egui::TextureHandle,
     color: Color32,
 }
 
@@ -15,14 +14,12 @@ impl<'a> CollectionItem<'a> {
         theme: &'a Theme,
         name: impl Into<String>,
         path: impl Into<String>,
-        icon: &'a egui::TextureHandle,
         color: Color32,
     ) -> Self {
         return Self {
             theme,
             name: name.into(),
             path: path.into(),
-            icon,
             color,
         };
     }
@@ -64,21 +61,20 @@ impl<'a> Widget for CollectionItem<'a> {
             self.color,
         );
 
-        // Icon
-        let icon_size = Vec2::splat(22.0);
+        // Filename initial
+        let initial = std::path::Path::new(&self.path)
+            .file_name()
+            .and_then(|name| name.to_str())
+            .and_then(|name| name.chars().next())
+            .map(|c| c.to_uppercase().to_string())
+            .unwrap_or_else(|| "?".to_string());
 
-        let icon_rect = egui::Rect::from_center_size(
+        // Draw initial
+        painter.text(
             icon_rect.center(),
-            icon_size,
-        );
-
-        painter.image(
-            self.icon.id(),
-            icon_rect,
-            egui::Rect::from_min_max(
-                egui::pos2(0.0, 0.0),
-                egui::pos2(1.0, 1.0),
-            ),
+            egui::Align2::CENTER_CENTER,
+            initial,
+            FontId::proportional(22.0),
             Color32::WHITE,
         );
 
