@@ -3,7 +3,7 @@ pub mod navigation;
 pub mod information;
 pub mod search;
 pub mod page_selector;
-pub mod collections_viewer;
+pub mod collections_list;
 pub mod collections_information;
 
 pub mod tag;

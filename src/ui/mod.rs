@@ -9,7 +9,7 @@ use egui_extras::{Size, StripBuilder};
 use crate::data::collection::Collection;
 use crate::media::icons::IconCache;
 use crate::ui::panels::collections_information::CollectionsInformation;
-use crate::ui::panels::collections_viewer::{CollectionViewMetadata, CollectionsViewer};
+use crate::ui::panels::collections_list::CollectionsList;
 use crate::ui::panels::{AppViewState, Screen};
 use crate::ui::panels::information::Information;
 use crate::ui::panels::navigation::Navigation;
@@ -34,7 +34,7 @@ pub struct UI {
     preview: Preview,
     page_selector: PageSelector,
     information: Information,
-    collections: CollectionsViewer,
+    collections_list: CollectionsList,
     collection_information: CollectionsInformation,
     state: AppViewState,
 
@@ -59,10 +59,10 @@ impl UI {
             preview: Preview::new(theme.clone()),
             page_selector: PageSelector::new(theme.clone()),
             information: Information::new(theme.clone(), icon_cache.clone()),
-            collections: CollectionsViewer::new(theme.clone()),
-            collection_information: CollectionsInformation::new(theme.clone()),
+            collections_list: CollectionsList::new(theme.clone(), icon_cache.clone()),
+            collection_information: CollectionsInformation::new(theme.clone(), icon_cache.clone()),
 
-            state: AppViewState::ALL_MEDIA,
+            state: AppViewState::COLLECTIONS,
 
             theme: theme,
             icon_cache: icon_cache,
@@ -183,7 +183,7 @@ impl UI {
                             strip.cell(|ui| {
                                 match self.state {
                                     AppViewState::ALL_MEDIA => self.preview.ui(ui),
-                                    AppViewState::COLLECTIONS => self.collections.ui(ui),
+                                    AppViewState::COLLECTIONS => self.collections_list.ui(ui),
                                     AppViewState::SETTINGS => todo!(),
                                 };
                             });
@@ -193,7 +193,11 @@ impl UI {
                         });
                 });
                 strip.cell(|ui| {
-                    self.information.ui(ui);
+                    match self.state {
+                        AppViewState::ALL_MEDIA => self.information.ui(ui),
+                        AppViewState::COLLECTIONS => self.collection_information.ui(ui),
+                        AppViewState::SETTINGS => todo!(),
+                    }
                 });
             });
 
