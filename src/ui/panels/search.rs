@@ -6,8 +6,7 @@ use eframe::egui::{
 };
 
 use crate::ui::{
-    panels::{Screen},
-    theme::{Colors, Theme},
+    Widget::SearchBar, panels::Screen, theme::{Colors, Theme},
 };
 
 // ────────────────────────────── filter & sort ─────────────────────────────
@@ -720,11 +719,12 @@ impl Search {
         }
         found
     }
+}
 
-    pub fn ui(
+impl Screen for Search {
+    fn ui(
         &mut self, 
         ui: &mut Ui,
-        filters_enabled: bool,
     ) {
         ui.vertical(|ui| {
             let width = ui.available_width().max(0.0);
@@ -745,9 +745,8 @@ impl Search {
                 pos2(row.right() - sort_w, row.top()),
                 vec2(sort_w, size.height),
             );
-            if filters_enabled { self.filter_tabs(ui, filter_rect, size); }
+            self.filter_tabs(ui, filter_rect, size);
             self.sort_dropdown(ui, sort_rect, size);
         });
     }
 }
-

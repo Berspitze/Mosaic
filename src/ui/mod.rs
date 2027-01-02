@@ -5,9 +5,11 @@ use std::sync::Arc;
 
 use egui::{Pos2, Vec2};
 use egui_extras::{Size, StripBuilder};
+use elegance::Toasts;
 
 use crate::data::collection::Collection;
 use crate::media::icons::IconCache;
+use crate::ui::panels::collection_search::CollectionSearch;
 use crate::ui::panels::collections_information::CollectionsInformation;
 use crate::ui::panels::collections_list::CollectionsList;
 use crate::ui::panels::{AppViewState, Screen};
@@ -34,8 +36,9 @@ pub struct UI {
     preview: Preview,
     page_selector: PageSelector,
     information: Information,
+
+    collection_search: CollectionSearch,
     collections_list: CollectionsList,
-    collection_information: CollectionsInformation,
     state: AppViewState,
 
     width: f32,
@@ -60,7 +63,7 @@ impl UI {
             page_selector: PageSelector::new(theme.clone()),
             information: Information::new(theme.clone(), icon_cache.clone()),
             collections_list: CollectionsList::new(theme.clone(), icon_cache.clone()),
-            collection_information: CollectionsInformation::new(theme.clone(), icon_cache.clone()),
+            collection_search: CollectionSearch::new(theme.clone()),
 
             state: AppViewState::COLLECTIONS,
 
@@ -158,17 +161,17 @@ impl UI {
             self.theme.colors.background
         );
 
-        StripBuilder::new(ui)
-            .size(Size::relative(0.12))
-            .size(Size::relative(0.7))
-            .size(Size::remainder())
-            .horizontal(|mut strip| {
-                strip.cell(|ui| {
-                    self.navigation.ui(ui);
-                });
-                strip.strip(|builder| {
-                    match self.state {
-                        AppViewState::ALL_MEDIA => {
+        match self.state {
+            AppViewState::ALL_MEDIA => {
+                StripBuilder::new(ui)
+                    .size(Size::relative(0.12))
+                    .size(Size::relative(0.7))
+                    .size(Size::remainder())
+                    .horizontal(|mut strip| {
+                        strip.cell(|ui| {
+                            self.navigation.ui(ui);
+                        });
+                        strip.strip(|builder| {
                             builder
                                 .size(Size::exact((self.height * 0.1).clamp(90.0, 200.0)))
                                 .size(Size::remainder())
@@ -178,7 +181,7 @@ impl UI {
                                         egui::Frame::new()
                                             .inner_margin(egui::Margin::symmetric(4, 0))
                                             .show(ui, |ui| {
-                                                self.search_bar.ui(ui, true);
+                                                self.search_bar.ui(ui);
                                             });
 
                                     });
@@ -189,37 +192,48 @@ impl UI {
                                         self.page_selector.ui(ui); 
                                     });
                                 });
-                        },
-                        AppViewState::COLLECTIONS => {
+                            });
+
+                        strip.cell(|ui| {
+                            self.information.ui(ui);
+                        });
+                    });
+            },
+            AppViewState::COLLECTIONS => {
+                StripBuilder::new(ui)
+                    .size(Size::relative(0.12))
+                    .size(Size::remainder())
+                    .horizontal(|mut strip| {
+                        strip.cell(|ui| {
+                            self.navigation.ui(ui);
+                        });
+                        strip.strip(|builder| {
                             builder
-                                .size(Size::exact((self.height * 0.1).clamp(90.0, 200.0)))
+                                .size(Size::exact((self.height * 0.05).clamp(35.0, 200.0)))
                                 .size(Size::remainder())
                                 .vertical(|mut strip| {
                                     strip.cell(|ui| { 
                                         egui::Frame::new()
                                             .inner_margin(egui::Margin::symmetric(4, 0))
                                             .show(ui, |ui| {
-                                                self.search_bar.ui(ui, false);
+                                                self.collection_search.ui(ui);
                                             });
+
                                     });
                                     strip.cell(|ui| {
-                                        self.collections_list.ui(ui)
+                                        self.collections_list.ui(ui);
                                     });
                                 });
+                            });
 
-                        },
-                        AppViewState::SETTINGS => todo!(),
-                    }
+                    });
+            },
+            AppViewState::SETTINGS => todo!(),
 
-                });
-                strip.cell(|ui| {
-                    match self.state {
-                        AppViewState::ALL_MEDIA => self.information.ui(ui),
-                        AppViewState::COLLECTIONS => self.collection_information.ui(ui),
-                        AppViewState::SETTINGS => todo!(),
-                    }
-                });
-            });
+
+
+        }
+
 
         self.update_information();
     }

@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use egui::Color32;
+use egui::{Color32, vec2};
 
 use crate::media::icons::{IconCache, IconList};
 use crate::ui::Widget::{self};
@@ -67,7 +67,7 @@ impl Screen for CollectionsList {
                     &self.theme,
                     &item.name,
                     item.path.to_string_lossy(),
-                    Color32::from_rgb(255, 0, 0),
+                    vec2(ui.available_width(), 60.0),
                 ));
 
                 if response.clicked() {
