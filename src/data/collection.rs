@@ -1,50 +1,46 @@
-use std::{cell::RefCell, path::{Path, PathBuf}, rc::Rc};
-use jiff::Timestamp;
+use std::{cell::RefCell, path::PathBuf, rc::Rc};
 
-use crate::data::{entry::entry_data::{EntryId, EntryInfo, EntryMetadata}, registry::Registry};
+use crate::{config::collections::CollectionMetadata, data::{entry::entry_data::{EntryId, EntryInfo, EntryMetadata}, registry::Registry}};
 
 pub struct Collection {
-    pub path: PathBuf,
-    pub description: String,
-    pub last_viewed: Timestamp,
+    /// load at startup
+    metadata: CollectionMetadata,
+
+    /// load at seletion
     pub registry: Registry,
 }
 
 impl Collection {
-    pub fn open(path: &Path) -> anyhow::Result<Self> {
-
-
+    pub fn open(metadata: CollectionMetadata) -> anyhow::Result<Self> {
         return Ok(Self {
-            path: path.to_path_buf(),
-            description: "None".into(),
-            last_viewed: Timestamp::now(),
-            registry: Registry::new(path)?,
+            registry: Registry::new(&metadata.path)?,
+            metadata,
         });
     }
 
-    pub fn register(&mut self, path: PathBuf) -> anyhow::Result<EntryId> {
+    pub fn register(&mut self, _path: PathBuf) -> anyhow::Result<EntryId> {
         return Ok(EntryId(0));
     }
 
-    pub fn remove(&mut self, id: EntryId) -> anyhow::Result<()> {
+    pub fn remove(&mut self, _id: EntryId) -> anyhow::Result<()> {
         return Ok(());
     }
 
-    pub fn get_metadata(&self, id: EntryId) -> Option<Rc<RefCell<EntryMetadata>>> {
+    pub fn get_metadata(&self, _id: EntryId) -> Option<Rc<RefCell<EntryMetadata>>> {
         return None;
     }
 
-    pub fn get_info(&self, id: EntryId) -> Option<Rc<RefCell<EntryInfo>>> {
+    pub fn get_info(&self, _id: EntryId) -> Option<Rc<RefCell<EntryInfo>>> {
         return None;
     }
 
-    pub fn search(&self, query: &str) -> Vec<EntryId> {
+    pub fn search(&self, _query: &str) -> Vec<EntryId> {
         return Vec::new();
     }
 
-    pub fn entries(&self) -> &Registry {
-        return &self.registry;
-    }
+    // pub fn entries(&self) -> &Registry {
+    //     return &self.registry;
+    // }
 
     pub fn save(&mut self) -> anyhow::Result<()> {
         return Ok(());

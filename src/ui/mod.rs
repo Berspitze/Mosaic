@@ -5,12 +5,11 @@ use std::sync::Arc;
 
 use egui::{Pos2, Vec2};
 use egui_extras::{Size, StripBuilder};
-use elegance::Toasts;
 
+use crate::config::collections::CollectionMetadata;
 use crate::data::collection::Collection;
 use crate::media::icons::IconCache;
 use crate::ui::panels::collection_search::CollectionSearch;
-use crate::ui::panels::collections_information::CollectionsInformation;
 use crate::ui::panels::collections_list::CollectionsList;
 use crate::ui::panels::{AppViewState, Screen};
 use crate::ui::panels::information::Information;
@@ -76,12 +75,16 @@ impl UI {
         };
     }
 
+    pub fn set_registered_collections(&mut self, metadata: &[CollectionMetadata]) {
+        self.collections_list.collections = metadata.to_vec();
+    }
+
     fn update_information(&mut self) {
         // if let Some(tag) = self.information.consume_selected_flag() {
         //     // self.search_bar.tags.push(tag.to_string());
         // };
         //
-        if let Some(state) = self.navigation.consume_state() {
+        if let Some(_state) = self.navigation.consume_state() {
             println!("state changed");
         }
 
@@ -229,9 +232,6 @@ impl UI {
                     });
             },
             AppViewState::SETTINGS => todo!(),
-
-
-
         }
 
 

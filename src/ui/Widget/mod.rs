@@ -1,7 +1,6 @@
 mod slim_button;
 mod icon_label;
 mod hyperlink_icon_label;
-mod test;
 mod info_label;
 mod editable_icon_label;
 mod collection_item;

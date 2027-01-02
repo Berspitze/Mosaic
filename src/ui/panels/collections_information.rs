@@ -1,9 +1,8 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
-use egui::{Align, Layout, Margin};
-use elegance::{Accent, Button, ButtonSize, Drawer, DrawerSide, TagInput, TextInput};
+use egui::Margin;
 
-use crate::{data::{entry::entry_data::{EntryInfo, EntryMetadata}, tag::TagCache}, media::icons::{IconCache, IconList}, ui::{Widget, panels::Screen, theme::Theme}};
+use crate::{data::entry::entry_data::{EntryInfo, EntryMetadata}, media::icons::{IconCache, IconList}, ui::{Widget, panels::Screen, theme::Theme}};
 
 pub struct CollectionsInformation {
     entry: Option<Rc<RefCell<(EntryMetadata, EntryInfo)>>>,

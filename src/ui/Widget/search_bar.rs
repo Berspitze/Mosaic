@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use eframe::egui::{
-    self, pos2, vec2, Color32, CornerRadius, CursorIcon, FontId, Frame, Margin, Painter, Pos2,
+    pos2, vec2, Color32, CornerRadius, CursorIcon, FontId, Frame, Margin, Painter, Pos2,
     Rect, Response, RichText, Sense, Shadow, Stroke, StrokeKind, TextEdit, Ui, Vec2,
 };
 

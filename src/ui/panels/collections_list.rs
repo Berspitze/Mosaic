@@ -1,61 +1,35 @@
 use std::cell::{RefCell};
-use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use egui::{Color32, vec2};
+use egui::{vec2};
 
-use crate::media::icons::{IconCache, IconList};
+use crate::config::collections::CollectionMetadata;
+use crate::media::icons::{IconCache};
 use crate::ui::Widget::{self};
 use crate::ui::panels::Screen;
 use crate::ui::theme::Theme;
 
-pub struct CollectionViewMetadata {
-    pub name: String,
-    pub path: PathBuf,
-}
+
 
 pub struct CollectionsList {
     theme: Arc<Theme>,
     icon_cache: Rc<RefCell<IconCache>>,
 
-    collections: Vec<CollectionViewMetadata>,
+    pub collections: Vec<CollectionMetadata>,
     selected: Option<usize>,
 }
 
 impl CollectionsList {
     pub fn new(theme: Arc<Theme>, icon_cache: Rc<RefCell<IconCache>>) -> Self {
-        let mut collection = Self {
+        let collection = Self {
             theme,
             icon_cache,
             collections: Vec::new(),
             selected: None,
         };
 
-        collection.test();
-
         return collection;
-    }
-
-    fn test(&mut self) {
-        self.collections = vec![
-            CollectionViewMetadata {
-                name: "Computer Science Books".to_string(),
-                path: PathBuf::from("~/Documents/Books/Computer Science"),
-            },
-            CollectionViewMetadata {
-                name: "Music Library".to_string(),
-                path: PathBuf::from("~/Music/Library"),
-            },
-            CollectionViewMetadata {
-                name: "Movies".to_string(),
-                path: PathBuf::from("~/Videos/Movies"),
-            },
-            CollectionViewMetadata {
-                name: "Photography".to_string(),
-                path: PathBuf::from("~/Pictures/Photography"),
-            },
-        ];
     }
 }
 
@@ -63,9 +37,15 @@ impl Screen for CollectionsList {
     fn ui(&mut self, ui: &mut egui::Ui) {
         ui.vertical(|ui| {
             for (index, item) in self.collections.iter().enumerate() {
+                let name = item.path
+                    .file_name()
+                    .and_then(|name| name.to_str())
+                    .unwrap_or("Unknown")
+                    .to_string();
+
                 let response = ui.add(Widget::CollectionItem::new(
                     &self.theme,
-                    &item.name,
+                    name,
                     item.path.to_string_lossy(),
                     vec2(ui.available_width(), 60.0),
                 ));

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use egui::{Color32, CursorIcon, FontId, Role, Sense, Stroke, StrokeKind, Widget, WidgetInfo, response, vec2};
+use egui::{Color32, CursorIcon, FontId, Role, Sense, Stroke, StrokeKind, Widget, WidgetInfo, vec2};
 
 use crate::ui::theme::Theme;
 

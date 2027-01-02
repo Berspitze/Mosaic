@@ -4,6 +4,7 @@ pub mod app;
 pub mod ui;
 pub mod data;
 pub mod media;
+pub mod config;
 
 fn main() -> eframe::Result {
     let width = 1000.0;

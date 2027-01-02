@@ -1,10 +1,8 @@
 use std::{path::{Path, PathBuf}, sync::Arc, time::Duration};
 
 use anyhow::bail;
-use chrono::SecondsFormat::Secs;
-use egui::{Align, Button, CornerRadius, CursorIcon, FontId, Layout, Rect, RichText, Stroke, Vec2, debug_text::print, vec2};
+use egui::{Align, Button, CornerRadius, CursorIcon, Layout, RichText, Stroke, Vec2, vec2};
 use elegance::{BadgeTone, Toast};
-use resvg::usvg::tiny_skia_path::Scalar;
 
 use crate::ui::{Widget::{self, SearchBar}, panels::Screen, theme::Theme};
 

@@ -1,6 +1,6 @@
-use std::{cell::RefCell, path::PathBuf, rc::Rc, sync::Arc, time::Duration};
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
-use egui::{Align, Layout, vec2};
+use egui::{Align, Layout};
 use elegance::{Accent, Button, ButtonSize, Drawer, DrawerSide, TagInput, TextInput};
 
 use crate::{data::{entry::entry_data::{EntryInfo, EntryMetadata}, tag::TagCache}, media::icons::{IconCache, IconList}, ui::{Widget::{self, EditableIconLabel, IconLabel}, panels::Screen, theme::Theme}};

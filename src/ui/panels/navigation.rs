@@ -1,11 +1,11 @@
-use std::{cell::RefCell, collections::{BTreeMap, BTreeSet}, default, path::PathBuf, rc::Rc, sync::Arc};
+use std::{cell::RefCell, collections::BTreeSet, path::PathBuf, rc::Rc, sync::Arc};
 
 use eframe::egui::{
-    vec2, Align2, FontId, Frame, Margin, Response, Sense,
+    vec2, Align2, FontId, Margin, Sense,
 };
-use egui::{Align, Color32, CornerRadius, CursorIcon, Layout, RichText, Stroke, StrokeKind, TextFormat, collapsing_header::CollapsingState, include_image, pos2, text::LayoutJob, text_selection::visuals};
+use egui::{Align, Color32, CornerRadius, CursorIcon, Layout, Stroke, collapsing_header::CollapsingState, pos2};
 
-use crate::{media::{self, icons::{IconCache, IconList}}, ui::{Widget, panels::{Screen, widgets::Icon}, theme::Theme}};
+use crate::{media::{self, icons::{IconCache, IconList}}, ui::{Widget, panels::Screen, theme::Theme}};
 
 #[allow(non_camel_case_types)]
 #[derive(PartialEq, Eq, Copy, Clone)]
@@ -455,7 +455,7 @@ impl Screen for Navigation {
                     .show(ui, |ui| {
                         let item_width = ui.available_width();
                         let item_size = vec2(item_width, nav_item_height);
-                        let icon_size = (item_width * 0.07).clamp(16.0, 22.0).round();
+                        let _icon_size = (item_width * 0.07).clamp(16.0, 22.0).round();
 
                         let margin = Margin {
                             left: Self::left_inset(item_width) as i8,
@@ -634,7 +634,7 @@ impl Screen for Navigation {
                     |ui| {
                         let item_width = ui.available_width();
                         let item_size = vec2(item_width, 30.0);
-                        let icon_size = (item_width * 0.07).clamp(16.0, 22.0).round();
+                        let _icon_size = (item_width * 0.07).clamp(16.0, 22.0).round();
 
                         let margin = Margin {
                             left: Self::left_inset(item_width) as i8,

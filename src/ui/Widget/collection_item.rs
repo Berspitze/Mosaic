@@ -1,6 +1,6 @@
-use egui::{Color32, FontId, Ui, Vec2, Widget};
+use egui::{FontId, Ui, Vec2, Widget};
 
-use crate::ui::{panels::search::MediaSort::NAME, theme::Theme};
+use crate::ui::theme::Theme;
 
 pub struct CollectionItem<'a> {
     theme: &'a Theme,

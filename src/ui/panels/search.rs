@@ -6,7 +6,7 @@ use eframe::egui::{
 };
 
 use crate::ui::{
-    Widget::SearchBar, panels::Screen, theme::{Colors, Theme},
+    panels::Screen, theme::{Colors, Theme},
 };
 
 // ────────────────────────────── filter & sort ─────────────────────────────

@@ -1,7 +1,6 @@
 use rusqlite::Connection;
-use std::path::Path;
 
-use crate::data::sqlite::{queries, schema};
+use crate::data::sqlite::schema;
 
 pub struct Database {
     conn: Connection,

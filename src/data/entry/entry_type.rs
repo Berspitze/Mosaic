@@ -1,4 +1,3 @@
-use egui::MouseWheelSource::Unknown;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum EntryType {

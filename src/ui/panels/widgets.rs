@@ -1,7 +1,6 @@
 use eframe::egui::{
-    self, pos2, vec2, Align, Color32, CornerRadius, CursorIcon, FontId, Id, Key,
-    KeyboardShortcut, Layout, Modifiers, Painter, Pos2, Rect, Response, RichText, Sense, Shape,
-    Stroke, StrokeKind, TextEdit, Ui, UiBuilder,
+    self, pos2, vec2, Color32, CornerRadius, CursorIcon, FontId, Id, Painter, Pos2, Rect, Response, Sense, Shape,
+    Stroke, StrokeKind, Ui,
 };
 use std::hash::{Hash, Hasher};
 
@@ -266,11 +265,11 @@ pub fn paint_icon(p: &Painter, icon: Icon, r: Rect, color: Color32) {
 
 
 pub fn paint_pill(
-    ui: &mut egui::Ui,
-    tag: &str,
-    theme: &Theme,
-    fill: Color32,
-    enabled: bool,
+    _ui: &mut egui::Ui,
+    _tag: &str,
+    _theme: &Theme,
+    _fill: Color32,
+    _enabled: bool,
 ) -> bool {
     return false;
 }

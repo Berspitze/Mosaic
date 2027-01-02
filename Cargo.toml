@@ -10,19 +10,20 @@ path = "src/main.rs"
 [profile.profiling]
 inherits = "release"
 debug = true
-stirp = "none"
+strip = "none"
 
 [dependencies]
 anyhow = "1.0.104"
 chrono = "0.4.45"
-eframe = "0.37.0"
-egui = "0.37.0"
-egui-elegance = "0.21.1"
-egui_extras = { version = "0.37.0", features = ["image", "svg"] }
+eframe = "0.38.0"
+egui = "0.38.0"
+egui-elegance = "0.22.0"
+egui_extras = { version = "0.38.0", features = ["image", "svg"] }
 image = { version = "0.25", features = ["png"] }
-jiff = "1.1.1"
+jiff = { version = "1.1.1", features = ["serde"] }
 resvg = "0.51.0"
 rfd = "0.18.0"
 rusqlite = "0.43.0"
-tracy-client = "0.19.1"
+serde = { version = "1.0.230", features = ["derive"] }
+toml = "1.2.3"
 

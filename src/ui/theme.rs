@@ -1,6 +1,6 @@
 use std::{collections::BTreeMap, path::Path, sync::Arc};
 
-use egui::{Color32, Context, CornerRadius, FontDefinitions, FontFamily, FontId, Margin, Stroke, TextStyle, Visuals};
+use egui::{Color32, Context, FontDefinitions, FontFamily, FontId, Margin, Stroke, TextStyle};
 
 pub struct Theme {
     pub colors: Colors,
@@ -177,8 +177,6 @@ impl Theme {
         visuals.dark_mode = true;
         visuals.override_text_color = Some(c.text);
         visuals.weak_text_color = Some(c.text_secondary);
-        visuals.code_bg_color = c.text_muted;
-
 
         visuals.panel_fill = c.background;
         visuals.window_fill = c.surface;
